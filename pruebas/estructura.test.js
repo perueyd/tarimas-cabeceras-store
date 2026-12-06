@@ -253,3 +253,14 @@ test('respaldos: la copia incluye todas las partes del catálogo', async () => {
   }
   assert.ok(devueltas.length >= 5, 'no se pudieron leer las partes del catálogo, revisa esta prueba');
 });
+
+// Revisión de código, 06/12/2026: /api/constructor y /api/__proto__ existen en
+// todo objeto de JavaScript; daban 500 y llenaban la lista de errores del panel.
+test('las rutas que no son del mapa dan 404, aunque se llamen como algo de JavaScript', async () => {
+  const { default: ruta } = await import('../api/[ruta].js');
+  for (const nombre of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    const res = { codigo: 0, status(c) { this.codigo = c; return this; }, json() { return this; } };
+    await ruta({ query: { ruta: nombre }, headers: {} }, res);
+    assert.equal(res.codigo, 404, nombre);
+  }
+});

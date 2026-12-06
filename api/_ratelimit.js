@@ -56,13 +56,21 @@ export async function getCount(key) {
   }
 }
 
-// Suma un intento a la ventana; crea la ventana con expiración en el primero.
+// Crea la ventana YA con su vencimiento (SET … NX EX) y devuelve su clave.
+// Antes era INCR y luego un EXPIRE aparte: si ese EXPIRE fallaba, el contador
+// no vencía nunca y, con los meses, los errores de clave del dueño se sumaban
+// hasta dejarlo fuera del panel para siempre.
+async function ventana(key, windowSeconds) {
+  const redisKey = `ratelimit:${claveSegura(key)}`;
+  await redisCmd(['SET', redisKey, '0', 'NX', 'EX', String(windowSeconds)]);
+  return redisKey;
+}
+
+// Suma un intento a la ventana.
 export async function bump(key, windowSeconds) {
   if (!hasDB) return;
   try {
-    const redisKey = `ratelimit:${claveSegura(key)}`;
-    const data = await redisCmd(['INCR', redisKey]);
-    if (data.result === 1) await redisCmd(['EXPIRE', redisKey, String(windowSeconds)]);
+    await redisCmd(['INCR', await ventana(key, windowSeconds)]);
   } catch {
     // Si Redis falla a mitad de camino, no se bloquea al cliente por eso.
   }
@@ -79,11 +87,8 @@ export async function isOverLimit(key, limit) {
 export async function rateLimitRequest(key, limit, windowSeconds) {
   if (!hasDB) return false;
   try {
-    const redisKey = `ratelimit:${claveSegura(key)}`;
-    const data = await redisCmd(['INCR', redisKey]);
-    const count = Number(data.result) || 0;
-    if (count === 1) await redisCmd(['EXPIRE', redisKey, String(windowSeconds)]);
-    return count > limit;
+    const data = await redisCmd(['INCR', await ventana(key, windowSeconds)]);
+    return (Number(data.result) || 0) > limit;
   } catch {
     return false;
   }

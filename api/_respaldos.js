@@ -95,7 +95,12 @@ export async function respaldar(catalog, { forzar = false } = {}) {
     }
 
     const ahora = new Date();
-    const id = ahora.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    // Con milisegundos y, si aun así coincide (dos toques seguidos), con un
+    // número detrás. Dos copias con el mismo nombre compartían la clave, y al
+    // borrar la más vieja se borraba también la otra, que seguía en la lista.
+    const base = ahora.toISOString().replace(/[:.]/g, '-').slice(0, 23);
+    let id = base;
+    for (let n = 1; indice.some((c) => c.id === id); n += 1) id = `${base}-${n}`;
     const foto = {};
     for (const parte of PARTES) foto[parte] = catalog[parte] ?? null;
 

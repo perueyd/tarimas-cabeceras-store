@@ -25,7 +25,7 @@ const db = new Map();
 function redis([cmd, key, ...args]) {
   switch (cmd) {
     case 'GET': return db.get(key) ?? null;
-    case 'SET': db.set(key, args[0]); return 'OK';
+    case 'SET': if (args.includes('NX') && db.has(key)) return null; db.set(key, args[0]); return 'OK';
     case 'MGET': return [key, ...args].map((k) => db.get(k) ?? null);
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); return n; }
     case 'EXPIRE': return 1;

@@ -9,7 +9,8 @@
 // POST  público -> el cliente registra su solicitud
 // GET   admin   -> el dueño ve las pendientes y sus plazos
 
-import { hasDB, redisCmd } from '../_store.js';
+import { randomBytes } from 'node:crypto';
+import { hasDB, redisCmd, reemplazarEnLista } from '../_store.js';
 import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
@@ -62,7 +63,9 @@ export default async function handler(req, res) {
 
     const ahora = new Date().toISOString();
     const solicitud = {
-      folio: `ARCO-${Date.now().toString(36).toUpperCase()}`,
+      // Con una parte al azar: dos solicitudes en el mismo milisegundo tenían el
+      // mismo folio, y al responder una se marcaba la otra como atendida.
+      folio: `ARCO-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`,
       tipo,
       tipoLabel: TIPOS[tipo].label,
       nombre,
@@ -124,20 +127,14 @@ export default async function handler(req, res) {
     const data = await redisCmd(['LRANGE', KEY, '0', '299']);
     const list = data.result || [];
     for (const raw of list) {
-      try {
-        const x = JSON.parse(raw);
-        if (x.folio !== folio) continue;
-        const actualizada = {
-          ...x,
-          estado: 'Atendida',
-          respuesta,
-          fechaRespuesta: new Date().toISOString(),
-        };
-        // Por valor, no por posición (ver reemplazarEnLista en _store.js).
-        await redisCmd(['LPUSH', KEY, JSON.stringify(actualizada)]);
-        await redisCmd(['LREM', KEY, '0', raw]);
-        return res.status(200).json({ ok: true, solicitud: actualizada });
-      } catch { /* sigue buscando */ }
+      let x;
+      try { x = JSON.parse(raw); } catch { continue; }
+      if (x.folio !== folio) continue;
+      const actualizada = { ...x, estado: 'Atendida', respuesta, fechaRespuesta: new Date().toISOString() };
+      // Por valor, no por posición. Sin try alrededor: si Redis falla, que se
+      // vea el error y no un «no encontrada» con la solicitud duplicada.
+      await reemplazarEnLista(KEY, raw, JSON.stringify(actualizada));
+      return res.status(200).json({ ok: true, solicitud: actualizada });
     }
     return res.status(404).json({ error: 'Solicitud no encontrada.' });
   }

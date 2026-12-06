@@ -27,7 +27,7 @@ import { CLAVE_LIVE } from '../_catalog.js';
 import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
-import { listPromoCodes, usosDe } from '../_promo.js';
+import { buscarCupon, usosDe } from '../_promo.js';
 import { vencida } from '../_ofertas-auto.js';
 import { normalizarNombre, normalizarWhatsApp, textoDeOferta } from '../../src/lib/live.js';
 
@@ -77,11 +77,11 @@ function publico(config) {
 // vencido o agotado sería prometer un descuento que el pago va a rechazar.
 async function cuponVigente(codigo) {
   if (!codigo) return null;
-  const promo = (await listPromoCodes()).find((p) => p.code === codigo);
+  const promo = await buscarCupon(codigo);
   if (!promo || !promo.activo) return null;
   if (promo.vence && vencida(promo.vence)) return null;
   if (promo.maxUsos) {
-    const usados = Math.max(await usosDe(codigo), promo.usados || 0);
+    const usados = Math.max(await usosDe(promo.code), promo.usados || 0);
     if (usados >= promo.maxUsos) return null;
   }
   return promo;

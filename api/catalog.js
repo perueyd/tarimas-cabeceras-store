@@ -72,7 +72,9 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const catalog = await getCatalog();
     // El panel (con clave) sí necesita la configuración completa para editarla.
-    const auth = await checkAdminAuth(req);
+    // Sin cabecera no se comprueba nada: cada visita gastaba un comando más
+    // de Upstash solo para mirar el límite de intentos de una clave que no traía.
+    const auth = req.headers?.authorization ? await checkAdminAuth(req) : { ok: false };
     return res.status(200).json(auth.ok ? catalog : soloPublico(catalog));
   }
 
