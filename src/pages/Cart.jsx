@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { reglaDelPedido, reglasDeEntrega, textoDePlazo, tipoDeEntrega } from '../lib/entrega.js';
 import ProductImage from '../components/ProductImage.jsx';
-import { useCart } from '../context/CartContext.jsx';
+import { MAX_POR_LINEA, useCart } from '../context/CartContext.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import RecommendedProducts from '../components/RecommendedProducts.jsx';
 import { getUnitPrice } from '../lib/pricing.js';
@@ -124,7 +124,10 @@ export default function Cart() {
                     </button>
                     <span className="w-8 text-center text-sm">{item.qty}</span>
                     <button
-                      className="px-3 py-1"
+                      className="px-3 py-1 disabled:opacity-30"
+                      // Tope del servidor: más de 20 por producto no se cobran.
+                      disabled={item.qty >= MAX_POR_LINEA}
+                      aria-label={item.qty >= MAX_POR_LINEA ? `Máximo ${MAX_POR_LINEA} por pedido` : 'Una más'}
                       onClick={() => updateQty(item, item.qty + 1)}
                     >
                       +

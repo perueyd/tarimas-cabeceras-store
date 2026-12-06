@@ -51,7 +51,7 @@ globalThis.fetch = async (url, opts = {}) => {
     return { ok: true, json: async () => ({ result }) };
   }
   if (String(url).includes('api.culqi.com')) {
-    if (respuestaCulqi.lanza) throw new Error('sin conexión');
+    if (respuestaCulqi.lanza) throw Object.assign(new Error('fetch failed'), { cause: { code: respuestaCulqi.lanza } });
     // 3DS: Culqi contesta 200 pero sin cargo, pidiendo verificar al titular.
     if (respuestaCulqi.revision) return { ok: true, status: 200, json: async () => ({ action_code: 'REVIEW', user_message: 'Verifica' }) };
     const ok = respuestaCulqi.ok;
@@ -130,10 +130,23 @@ test('tarjeta que pide verificación (REVIEW): se pide 3DS, sin pedido pagado y 
 
 test('cupón + Culqi sin conexión: el uso se devuelve', async () => {
   prepararTienda();
-  respuestaCulqi = { lanza: true };
+  respuestaCulqi = { lanza: 'ECONNREFUSED' };
   const res = await pagoConTarjeta();
   assert.equal(res.statusCode, 500);
   assert.equal(usos(), 0);
+});
+
+// Revisión de código, 06/12/2026: si la conexión se cortaba DESPUÉS de enviar
+// el cobro, Culqi podía haber cobrado y al cliente se le decía «error»: pagaba
+// otra vez. Ahora se le pide que NO vuelva a pagar y se le da su código.
+test('Culqi no responde a mitad del cobro: al cliente se le pide no volver a pagar', async () => {
+  prepararTienda();
+  respuestaCulqi = { lanza: 'ECONNRESET' };
+  const res = await pagoConTarjeta();
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.cuerpo.resultadoIncierto, true);
+  assert.match(res.cuerpo.error, /NO vuelvas a pagar/);
+  assert.match(res.cuerpo.orderCode, /^CA-/);
 });
 
 test('cupón + tarjeta: si el precio no cuadra con lo mostrado, el uso se devuelve', async () => {

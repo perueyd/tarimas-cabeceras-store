@@ -85,13 +85,16 @@ export default function Checkout() {
   useMeta({ titulo: 'Finalizar compra', descripcion: 'Completa tus datos de envío y elige cómo pagar.' });
 
   const { items, totalAmount, clearCart } = useCart();
-  const { storeConfig, currencyFormatter, getColorById, getSizeById, getProductById } = useCatalog();
+  const { storeConfig, currencyFormatter, getColorById, getSizeById, getProductById, loaded: catalogoListo } = useCatalog();
   // El campo del cupón se puede ocultar desde el panel mientras no haya
   // códigos en circulación.
   // Quien viene de registrarse en un live trae su código: se le deja ya
   // escrito, y el campo se enseña aunque el dueño lo tenga oculto para el
   // resto — si no, tendría un código y ningún sitio donde ponerlo.
-  const [codigoTraido] = useState(codigoDelLive);
+  // Volviendo de «Cambiar forma de pago», el cupón que ya tenía aplicado: sin
+  // esto volvía al pago sin descuento y veía un total más alto.
+  const [cuponDeVuelta] = useState(() => (leerParaCambiar()?.volver ? leerParaCambiar().promo || '' : ''));
+  const [codigoTraido] = useState(() => codigoDelLive() || cuponDeVuelta);
   const mostrarCupon = storeConfig?.mostrarCupon !== false || Boolean(codigoTraido);
   const navigate = useNavigate();
   // Array.isArray, no ".length ? ...": una lista vacía significa que el
@@ -237,9 +240,12 @@ export default function Checkout() {
       .catch(() => {});
     // getProductById se recrea en cada render del contexto, así que no se pone
     // como dependencia: metería el efecto en un bucle. Lo que importa es que se
-    // vuelva a calcular cuando cambia el carrito.
+    // vuelva a calcular cuando cambia el carrito — y cuando llega el catálogo
+    // real: abriendo /checkout directamente, al principio solo están los 4
+    // productos de ejemplo y las ofertas por categoría no se veían, aunque el
+    // servidor sí las cobraba.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, totalAmount]);
+  }, [items, totalAmount, catalogoListo]);
 
   const descuentoTotal = Math.max(
     ...[promo?.descuento || 0, ...descuentosAuto.map((d) => d.descuento)],
@@ -312,12 +318,16 @@ export default function Checkout() {
     if (!code) return;
     setPromoLoading(true);
     setPromoMsg('');
+    // El total con el que se pregunta, no el de cuando llega la respuesta: si
+    // el cliente cambió la cantidad entretanto, el efecto de abajo ve la
+    // diferencia y vuelve a calcular (antes se quedaba el descuento viejo).
+    const totalPreguntado = totalAmount;
     try {
-      const res = await fetch(`/api/promo?validar=${encodeURIComponent(code)}&total=${totalAmount}`);
+      const res = await fetch(`/api/promo?validar=${encodeURIComponent(code)}&total=${totalPreguntado}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'Código no válido.');
       setPromo({ code: data.code, descuento: data.descuento, tipo: data.tipo, valor: data.valor });
-      totalDelCupon.current = totalAmount;
+      totalDelCupon.current = totalPreguntado;
       setPromoMsg(`✓ Código "${data.code}" aplicado: -${currencyFormatter.format(data.descuento)}`);
     } catch (err) {
       setPromo(null);
@@ -326,6 +336,11 @@ export default function Checkout() {
       setPromoLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (cuponDeVuelta) aplicarPromo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // El descuento del cupón se calcula con el total del momento en que se
   // aplicó. Si el cliente cambia la cantidad desde «Tu pedido», se vuelve a
@@ -353,7 +368,7 @@ export default function Checkout() {
       vigente = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [totalAmount]);
+  }, [totalAmount, promo]);
 
   function quitarPromo() {
     setPromo(null);
@@ -426,11 +441,18 @@ export default function Checkout() {
         rechazar(new Error('Tu banco pide verificar esta compra y no se pudo abrir la verificación. Recarga la página e intenta de nuevo.'));
         return;
       }
+      // Si el cliente cierra la ventana del banco, la librería no avisa: sin
+      // este tope el botón se quedaba en «Procesando pago...» para siempre.
+      const tope = setTimeout(() => {
+        window.removeEventListener('message', alResponder);
+        rechazar(new Error('No se completó la verificación con tu banco. Puedes intentarlo de nuevo.'));
+      }, 5 * 60 * 1000);
       function alResponder(evento) {
         // La librería responde desde nuestra propia página (lo dice la guía).
         if (evento.origin !== window.location.origin || !evento.data) return;
         const { parameters3DS, error } = evento.data;
         if (!parameters3DS && !error) return;
+        clearTimeout(tope);
         window.removeEventListener('message', alResponder);
         if (parameters3DS) resolver(parameters3DS);
         else rechazar(new Error(`No se pudo verificar la compra con tu banco: ${error}`));
@@ -444,6 +466,7 @@ export default function Checkout() {
       };
       c3ds.options = { showModal: true, showLoading: true, showIcon: true };
       Promise.resolve(c3ds.initAuthentication(token)).catch((e) => {
+        clearTimeout(tope);
         window.removeEventListener('message', alResponder);
         rechazar(new Error(`No se pudo verificar la compra con tu banco: ${e?.message || e}`));
       });
@@ -511,7 +534,15 @@ export default function Checkout() {
         setAvisoFecha('');
       }
     }
-    setForm({ ...form, [name]: value });
+    const cambios = { [name]: value };
+    // Otro día puede no tener el horario elegido (hoy, por ejemplo, solo desde
+    // las 5 p. m.): se borra para que elija uno que exista. Si no, el pedido
+    // salía con un horario imposible.
+    if (name === 'entregaFecha' && form.entregaHorario &&
+      !horariosDeReparto(storeConfig.deliverySlots, value, new Date(), reglaEntrega).some((s) => s.id === form.entregaHorario)) {
+      cambios.entregaHorario = '';
+    }
+    setForm({ ...form, ...cambios });
     if (name === faltante) setFaltante(null);
   }
 
@@ -543,6 +574,9 @@ export default function Checkout() {
   }
 
   async function abrirCulqi() {
+    // Mientras se prepara la ventana, otro toque no abre una segunda: con dos
+    // ventanas, pagar en la primera daba «No se pudo procesar la tarjeta».
+    if (status === 'preparando' || status === 'paying') return;
     if (!isFormValid()) return;
     if (!CULQI_PUBLIC_KEY) {
       setErrorMsg('Falta configurar VITE_CULQI_PUBLIC_KEY en las variables de entorno.');
@@ -629,7 +663,7 @@ export default function Checkout() {
       if (!res.ok) throw new Error(mensajeParaElCliente(data?.error) + detalleDePrueba(`orden, ${res.status}`, data));
       const slot = storeConfig.deliverySlots.find((s) => s.id === form.entregaHorario);
       // Copia para «Cambiar forma de pago» en /gracias (src/lib/cambiarPago.js).
-      guardarParaCambiar({ items, form, ubicacion, orderId, code: data.orderCode });
+      guardarParaCambiar({ items, form, ubicacion, orderId, code: data.orderCode, promo: promo?.code || '' });
       clearCart();
       navigate('/gracias', {
         state: {
@@ -711,12 +745,14 @@ export default function Checkout() {
         throw new Error(mensajeParaElCliente(data?.error || data?.user_message || data?.merchant_message) + detalleDePrueba(`cobro, ${res.status}`, data));
       }
       clearCart();
-      trackPurchase(data.orderCode || data.id, totalConDescuento);
+      // Lo que cobró el servidor, que puede ser MENOS que lo mostrado.
+      const cobrado = Number.isFinite(data.amount) ? data.amount / 100 : totalConDescuento;
+      trackPurchase(data.orderCode || data.id, cobrado);
       navigate('/gracias', {
         state: {
           chargeId: data.id,
           orderCode: data.orderCode,
-          monto: totalConDescuento,
+          monto: cobrado,
           entregaFecha: form.entregaFecha,
           entregaHorario: slot ? slot.label : '',
           // El cobro salió bien pero el pedido no se pudo guardar: hay que
@@ -1279,7 +1315,7 @@ export default function Checkout() {
               )}
               <button
                 onClick={abrirCulqi}
-                disabled={status === 'paying'}
+                disabled={status === 'paying' || status === 'preparando'}
                 className="mt-6 w-full rounded-lg bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-60"
               >
                 {status === 'paying'
@@ -1301,7 +1337,7 @@ export default function Checkout() {
           ) : metodosDisponibles.length > 0 ? (
             <button
               onClick={() => registrarPedidoManual(METODO_PEDIDO[metodoPago])}
-              disabled={status === 'paying'}
+              disabled={status === 'paying' || status === 'preparando'}
               className="mt-6 w-full rounded-lg bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-60"
             >
               {status === 'paying'
