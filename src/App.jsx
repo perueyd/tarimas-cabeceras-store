@@ -33,6 +33,7 @@ const Live = lazyConRecarga(() => import('./pages/Live.jsx'));
 // La constancia de un pedido: solo la abre quien acaba de comprar.
 const ConstanciaPage = lazyConRecarga(() => import('./pages/ConstanciaPage.jsx'));
 const Garantia = lazyConRecarga(() => import('./pages/Garantia.jsx'));
+const Taller = lazyConRecarga(() => import('./pages/Taller.jsx'));
 const ChatbotWidget = lazyConRecarga(() => import('./components/ChatbotWidget.jsx'));
 import Track from './pages/Track.jsx';
 import ComplaintsBook from './pages/ComplaintsBook.jsx';
@@ -103,7 +104,7 @@ export default function App() {
   // compra en el celular (revisión de experiencia, 27/11/2026). Ahí se queda
   // solo el WhatsApp, más chico; en la ficha, por encima de la barra.
   const enLaFicha = pathname.startsWith('/producto/');
-  const sinChat = enLaFicha || pathname === '/checkout' || pathname === '/carrito';
+  const sinChat = enLaFicha || pathname === '/checkout' || pathname === '/carrito' || pathname === '/taller';
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -131,6 +132,7 @@ export default function App() {
           <Route path="/panel" element={<Orders />} />
           <Route path="/seguimiento" element={<Track />} />
           <Route path="/garantia" element={<Garantia />} />
+          <Route path="/taller" element={<Taller />} />
           <Route path="/constancia" element={<ConstanciaPage />} />
           <Route path="/libro-de-reclamaciones" element={<ComplaintsBook />} />
           <Route path="/politica-privacidad" element={<LegalPage which="privacidad" />} />

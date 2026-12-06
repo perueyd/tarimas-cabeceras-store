@@ -129,6 +129,16 @@ seguimiento público (`/api/orders?code=`), sin datos personales.
 - Sin plazo en la ficha se muestra la garantía legal, nunca «sin garantía»
   (Código del Consumidor, art. 20). Pruebas en `pruebas/garantia.test.js`.
 
+## «Pedidos por hacer»: `/taller` (`api/_rutas/taller.js`)
+
+Pedido del dueño, 06/12/2026: ver los pendientes sin escribir la clave. Se abre
+con un ENLACE PRIVADO que el dueño crea en Panel → Pedidos («Pedidos por
+hacer, sin clave»); crear uno nuevo anula el anterior y en Redis solo queda su
+huella (`taller:enlace`). Muestra SOLO distrito (el final de la dirección),
+modelo, medida, color, opciones, fecha y horario. **Nunca añadas ahí nombre,
+teléfono, dirección, DNI, correo, observaciones, código ni monto**: la lista de
+campos es cerrada (`pedidoParaTaller`) y `pruebas/taller.test.js` lo vigila.
+
 ## Los dos asistentes
 
 - **CHAT-ED** (`api/chatbot.js`) — público, para clientes. Conoce el catálogo

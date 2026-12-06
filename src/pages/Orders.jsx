@@ -1,3 +1,4 @@
+import EnlaceTaller from './panel/EnlaceTaller.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import BarraPanel, { TituloSeccion } from '../components/BarraPanel.jsx';
@@ -466,6 +467,7 @@ export default function Orders() {
 
       {tab === 'pedidos' && (
         <>
+          <EnlaceTaller clavePanel={key} />
           <FiltroPedidos pedidos={orders} filtro={filtro} onElegir={setFiltro} />
 
           <div className="space-y-4">
