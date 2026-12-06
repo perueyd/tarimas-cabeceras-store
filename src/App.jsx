@@ -32,6 +32,7 @@ const Servicios = lazyConRecarga(() => import('./pages/Servicios.jsx'));
 const Live = lazyConRecarga(() => import('./pages/Live.jsx'));
 // La constancia de un pedido: solo la abre quien acaba de comprar.
 const ConstanciaPage = lazyConRecarga(() => import('./pages/ConstanciaPage.jsx'));
+const Garantia = lazyConRecarga(() => import('./pages/Garantia.jsx'));
 const ChatbotWidget = lazyConRecarga(() => import('./components/ChatbotWidget.jsx'));
 import Track from './pages/Track.jsx';
 import ComplaintsBook from './pages/ComplaintsBook.jsx';
@@ -129,6 +130,7 @@ export default function App() {
           <Route path="/gracias" element={<ThankYou />} />
           <Route path="/panel" element={<Orders />} />
           <Route path="/seguimiento" element={<Track />} />
+          <Route path="/garantia" element={<Garantia />} />
           <Route path="/constancia" element={<ConstanciaPage />} />
           <Route path="/libro-de-reclamaciones" element={<ComplaintsBook />} />
           <Route path="/politica-privacidad" element={<LegalPage which="privacidad" />} />

@@ -122,6 +122,11 @@ export default function Track() {
           <Link to={rutaDeConstancia(order.code)} className="mt-5 text-sm text-sky-700 underline">
             Ver la constancia de este pedido
           </Link>
+          {order.estado === 'Entregado' && (
+            <Link to={`/garantia?codigo=${encodeURIComponent(order.code)}`} className="mt-2 text-sm text-sky-700 underline">
+              Ver mi garantía
+            </Link>
+          )}
         </div>
       )}
     </main>

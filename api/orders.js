@@ -184,7 +184,9 @@ export default async function handler(req, res) {
           adelanto: found.adelanto,
           saldo: found.saldo,
           comprobante: found.comprobante || '',
+          entregadoEn: found.entregadoEn || null,
           items: (found.items || []).map((i) => ({
+            productId: i.productId,
             productName: i.productName,
             qty: i.qty,
             unitPrice: i.unitPrice,
@@ -256,6 +258,9 @@ export default async function handler(req, res) {
 
     const order = await actualizarPedido(code, (o) => {
       if (estado) o.estado = estado;
+      // La garantía empieza a contar el día de la entrega (página /garantia):
+      // se anota la primera vez que el dueño marca el pedido como entregado.
+      if (estado === 'Entregado' && !o.entregadoEn) o.entregadoEn = new Date().toISOString();
       if (metodo) o.metodo = metodo;
       if (referencia !== null) o.referencia = referencia;
       if (comprobante !== null) {

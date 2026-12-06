@@ -188,6 +188,9 @@ export default function Footer() {
               Rastrear mi pedido
             </Link>
           )}
+          <Link to="/garantia" className="text-neutral-600 hover:text-neutral-900 font-medium transition">
+            Mi garantía
+          </Link>
           {legal.privacidadActiva && (
             <Link to="/politica-privacidad" className="text-neutral-600 hover:text-neutral-900 font-medium transition">
               {legal.privacidadTitulo || 'Privacidad'}
