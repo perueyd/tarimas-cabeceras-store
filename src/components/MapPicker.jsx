@@ -104,19 +104,38 @@ export default function MapPicker({ onChange, onGeoDistrict }) {
       return;
     }
     setGeoStatus('Obteniendo tu ubicación...');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        mapRef.current?.setView([latitude, longitude], 16);
-        setPoint(latitude, longitude);
-        setGeoStatus('');
-        detectarDistrito(latitude, longitude);
-      },
-      () => {
-        setGeoStatus('No pudimos obtener tu ubicación. Activa el GPS/permiso de ubicación o marca el punto en el mapa.');
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    const alObtener = (pos) => {
+      const { latitude, longitude } = pos.coords;
+      mapRef.current?.setView([latitude, longitude], 16);
+      setPoint(latitude, longitude);
+      setGeoStatus('');
+      detectarDistrito(latitude, longitude);
+    };
+    // Cada fallo con su explicación (lo reportó el dueño desde su iPhone,
+    // 06/12/2026): antes todo decía «no pudimos» y el cliente no sabía qué
+    // hacer. Si el GPS preciso tarda (pasa bajo techo), se reintenta con la
+    // ubicación aproximada, que suele bastar para poner el pin.
+    const alFallar = (err, reintento) => {
+      if (err?.code === 1) {
+        setGeoStatus(
+          'El permiso de ubicación está bloqueado. En iPhone: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → «Al usarse la app». O marca el punto en el mapa.'
+        );
+        return;
+      }
+      if (!reintento) {
+        navigator.geolocation.getCurrentPosition(alObtener, (e) => alFallar(e, true), {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 300000,
+        });
+        return;
+      }
+      setGeoStatus('No pudimos obtener tu ubicación. Revisa que el GPS esté encendido o marca el punto en el mapa.');
+    };
+    navigator.geolocation.getCurrentPosition(alObtener, (e) => alFallar(e, false), {
+      enableHighAccuracy: true,
+      timeout: 10000,
+    });
   }
 
   if (!leafletReady) {
