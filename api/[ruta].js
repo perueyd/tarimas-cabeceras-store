@@ -45,6 +45,7 @@ const RUTAS = {
   reclamos: () => import('./_rutas/reclamos.js'),
   // Dejar en cero lo de clientes (pedidos de prueba, visitas…) con copia.
   reiniciar: () => import('./_rutas/reiniciar.js'),
+  taller: () => import('./_rutas/taller.js'),
   // Contador de visitas propio: gratis, anónimo y sin terceros.
   visitas: () => import('./_rutas/visitas.js'),
   // Copias de seguridad del catálogo. Existe porque los productos se perdieron
