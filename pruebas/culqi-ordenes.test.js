@@ -169,6 +169,8 @@ test('medios de Culqi según los montos que acepta Culqi', () => {
   assert.equal(mediosDeCulqi(80, true).cuotealo, false, 'Cuotéalo: desde S/ 100');
   assert.deepEqual(mediosDeCulqi(220, false), { tarjeta: true, yape: true, billetera: false, bancaMovil: false, agente: false, cuotealo: false }, 'sin orden, solo tarjeta y Yape');
   assert.equal(mediosDeCulqi(2500, true, 2000).yape, false);
+  assert.equal(mediosDeCulqi(1, true).bancaMovil, false, 'Culqi no crea órdenes por menos de S/ 6');
+  assert.equal(mediosDeCulqi(6, true).bancaMovil, true);
 });
 
 test('cuotas: solo de 2 a 48', () => {

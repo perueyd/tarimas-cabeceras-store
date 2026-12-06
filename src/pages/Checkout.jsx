@@ -20,7 +20,7 @@ import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
 import { codigoDelLive } from '../lib/live.js';
 import { conRecarga } from '../lib/cargarPieza.js';
 import { esLlaveDePrueba } from '../lib/culqiPrueba.js';
-import { mediosDeCulqi } from '../lib/mediosCulqi.js';
+import { mediosDeCulqi, MINIMO_ORDEN } from '../lib/mediosCulqi.js';
 import { fechaLegible, primerCampoQueFalta } from '../lib/camposCheckout.js';
 import { borrarParaCambiar, guardarParaCambiar, leerParaCambiar } from '../lib/cambiarPago.js';
 import { reportarError } from '../lib/reportarError.js';
@@ -564,7 +564,9 @@ export default function Checkout() {
     // antes de abrir la ventana (docs.culqi.com → Órdenes de pago). Si no se
     // puede crear, se abre igual con tarjeta y Yape: nunca se pierde la venta.
     setStatus('preparando');
-    const orderId = await crearOrdenDeCulqi();
+    // Por menos de S/ 6 Culqi no crea la orden (src/lib/mediosCulqi.js): ni
+    // se intenta, así no queda un error en el panel por cada compra chica.
+    const orderId = totalConDescuento >= MINIMO_ORDEN ? await crearOrdenDeCulqi() : null;
     setStatus('idle');
     const medios = mediosDeCulqi(totalConDescuento, Boolean(orderId), MAX_YAPE);
     const culqi = new window.CulqiCheckout(CULQI_PUBLIC_KEY, {
