@@ -69,6 +69,10 @@ export default async function handler(req, res) {
   const items = cobro.items;
 
   const amount = Math.round(montoFinal * 100);
+  // El código del pedido se crea ANTES de cobrar y viaja al cargo de Culqi:
+  // si la respuesta se pierde, el cargo queda unido a este pedido y se
+  // encuentra en el CulqiPanel buscando el código.
+  const orderCode = newOrderCode();
 
   try {
     const culqiRes = await fetch('https://api.culqi.com/v2/charges', {
@@ -91,7 +95,7 @@ export default async function handler(req, res) {
         // 200 letras (parameter_error). La lista de productos completa ya
         // pasaba con un solo producto: ahora va un resumen corto y cada valor
         // se recorta. El detalle completo queda en el pedido de la tienda.
-        metadata: metadataParaCulqi({ nombre, telefono, zona, direccion, ubicacion, entrega, items: resumenDeItems(items) }),
+        metadata: metadataParaCulqi({ pedido: orderCode, nombre, telefono, zona, direccion, ubicacion, entrega, items: resumenDeItems(items) }),
         // Culqi pide estos datos en cada cargo: su motor antifraude rechaza
         // más compras legítimas cuando no los tiene (docs.culqi.com → Cargos,
         // consultado el 23/11/2026).
@@ -121,7 +125,10 @@ export default async function handler(req, res) {
       if (data?.action_code === 'REVIEW') {
         return res.status(402).json({ error: 'Tu banco no pudo verificar la compra. Prueba con otra tarjeta, con Yape o con transferencia.' });
       }
-      return res.status(culqiRes.ok ? 402 : culqiRes.status).json(data);
+      // Al cliente solo su mensaje (user_message): el merchant_message es para
+      // el comercio. Con la llave de PRUEBA se manda todo, para depurar.
+      const mensaje = data?.user_message || 'No se pudo procesar el pago. Revisa los datos o prueba con otro medio.';
+      return res.status(culqiRes.ok ? 402 : culqiRes.status).json(esPrueba ? { ...data, error: mensaje } : { error: mensaje });
     }
     // El dinero ya se cobró: desde aquí el uso es definitivo pase lo que pase
     // después (aunque falle guardar el pedido, el cliente SÍ disfrutó el cupón).
@@ -135,10 +142,8 @@ export default async function handler(req, res) {
     // le entregaba igualmente un código de seguimiento que no existía: al
     // rastrearlo le decía "no encontramos un pedido con ese código". El dueño
     // tampoco lo veía en el panel. Dinero cobrado y ningún rastro.
-    let orderCode = null;
     let guardado = false;
     try {
-      orderCode = newOrderCode();
       guardado = await saveOrder({
         code: orderCode,
         fecha: new Date().toISOString(),
@@ -207,6 +212,19 @@ export default async function handler(req, res) {
     // Un cobro que falla y no deja rastro es lo peor de esta lista: el cliente
     // pone su tarjeta, no pasa nada, y no queda ni una línea que explique por qué.
     console.error('CULQI (no se pudo cobrar):', err?.message);
+    // La petición ya había salido: Culqi pudo cobrar aunque no nos llegara la
+    // respuesta. Decirle «falló» hacía que el cliente pagara DOS veces. Se le
+    // pide que no vuelva a pagar y el dueño lo busca en Culqi por el código.
+    if (!noLlegoACulqi(err)) {
+      await avisarError('cobro con tarjeta', `Sin respuesta de Culqi: revisar en el CulqiPanel si se cobró el pedido ${orderCode} (S/ ${amount / 100}). ${err?.message || ''}`);
+      return res.status(502).json({
+        orderCode,
+        resultadoIncierto: true,
+        error:
+          `No sabemos si tu pago se completó. NO vuelvas a pagar: escríbenos por WhatsApp con el código ${orderCode} ` +
+          'y lo revisamos al momento.',
+      });
+    }
     // No hace nada si el cobro ya se había aprobado (se confirmó arriba).
     await reserva.liberar();
     await avisarError('cobro con tarjeta', `No se pudo conectar con Culqi: ${err?.message}`);
@@ -258,6 +276,16 @@ export function limpiarAutenticacion3DS(valor) {
 
 /** Culqi solo acepta valores de metadata de hasta 200 letras (docs y error parameter_error, 23/11/2026). */
 export const MAX_METADATA_CULQI = 200;
+
+/**
+ * ¿Seguro que la petición NO llegó a Culqi? Solo cuando ni siquiera se pudo
+ * abrir la conexión (dirección no encontrada, conexión rechazada). Un corte a
+ * mitad de camino o un tiempo agotado NO cuentan: Culqi pudo cobrar.
+ */
+export function noLlegoACulqi(err) {
+  const codigo = err?.cause?.code || err?.code;
+  return ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'].includes(codigo);
+}
 
 export function metadataParaCulqi(datos = {}) {
   return Object.fromEntries(

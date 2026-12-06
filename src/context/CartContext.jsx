@@ -5,10 +5,19 @@ import { precioDeLinea } from '../lib/pricing.js';
 const CartContext = createContext(null);
 const STORAGE_KEY = 'tarimas-cart-v1';
 
+// Los mismos topes que el servidor (priceOrder en api/_pricing.js): hasta 20
+// unidades por línea y 20 líneas. Antes el carrito aceptaba 25 y el servidor
+// cobraba y anotaba 20 sin decir nada: el cliente esperaba 25 y llegaban 20.
+export const MAX_POR_LINEA = 20;
+const MAX_LINEAS = 20;
+const tope = (n) => Math.min(Math.max(Number(n) || 0, 0), MAX_POR_LINEA);
+
 function loadInitialState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const lista = raw ? JSON.parse(raw) : [];
+    // Un carrito guardado antes de los topes también se ajusta.
+    return Array.isArray(lista) ? lista.slice(0, MAX_LINEAS).map((i) => ({ ...i, qty: tope(i.qty) })).filter((i) => i.qty > 0) : [];
   } catch {
     return [];
   }
@@ -32,14 +41,16 @@ function reducer(state, action) {
       const existing = state.find((i) => lineKey(i) === key);
       if (existing) {
         return state.map((i) =>
-          lineKey(i) === key ? { ...i, qty: i.qty + action.item.qty } : i
+          lineKey(i) === key ? { ...i, qty: tope(i.qty + action.item.qty) } : i
         );
       }
-      return [...state, action.item];
+      // Como mucho MAX_LINEAS productos distintos: el servidor no cobra más.
+      if (state.length >= MAX_LINEAS) return state;
+      return [...state, { ...action.item, qty: tope(action.item.qty) }];
     }
     case 'UPDATE_QTY':
       return state
-        .map((i) => (lineKey(i) === action.key ? { ...i, qty: action.qty } : i))
+        .map((i) => (lineKey(i) === action.key ? { ...i, qty: tope(action.qty) } : i))
         .filter((i) => i.qty > 0);
     case 'REMOVE':
       return state.filter((i) => lineKey(i) !== action.key);
@@ -89,8 +100,10 @@ export function CartProvider({ children }) {
       if (nuevo !== i.unitPrice) hayCambio = true;
     }
     if (hayCambio) dispatch({ type: 'REFRESCAR_PRECIOS', precios });
+    // También cuando el carrito se RESTAURA (cambiar forma de pago): traía los
+    // precios de antes y, si uno había cambiado, el cobro se rechazaba.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, products]);
+  }, [loaded, products, items]);
 
   const addItem = (item) => dispatch({ type: 'ADD', item });
   const updateQty = (item, qty) => dispatch({ type: 'UPDATE_QTY', key: lineKey(item), qty });

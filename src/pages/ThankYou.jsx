@@ -94,7 +94,7 @@ export default function ThankYou() {
           ? state?.pagoCulqi
             ? 'Recibimos tu pedido. Quedará confirmado automáticamente apenas Culqi nos avise que pagaste. No necesitas enviarnos el comprobante.'
             : `Recibimos tu pedido. Quedará confirmado apenas verifiquemos tu pago por ${state?.metodo || 'el método elegido'}. Si aún no nos enviaste tu comprobante por WhatsApp, hazlo para agilizar la confirmación.`
-          : 'Tu pago se procesó correctamente. Te enviaremos la confirmación por correo.'}
+          : 'Tu pago se procesó correctamente. Guarda tu código de pedido: con él ves el estado, tu constancia y tu garantía.'}
       </p>
       {/* Cuotéalo BCP: el pago se termina en la página del BCP. Culqi la abre
           en otra pestaña, pero el iPhone la bloqueaba (25/11/2026): este botón
