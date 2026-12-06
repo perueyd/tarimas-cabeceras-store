@@ -42,7 +42,7 @@ export function contarVisita(ruta) {
     }
     if (localStorage.getItem(NO_CONTAR)) return;
     if (navigator.webdriver) return;
-    if (ruta.startsWith('/panel')) return;
+    if (ruta.startsWith('/panel') || ruta.startsWith('/taller')) return;
 
     const ahora = Date.now();
     if (ahora - (ULTIMA.get(ruta) || 0) < ESPERA_MS) return;

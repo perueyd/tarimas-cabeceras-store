@@ -134,7 +134,9 @@ seguimiento público (`/api/orders?code=`), sin datos personales.
 Pedido del dueño, 06/12/2026: ver los pendientes sin escribir la clave. Se abre
 con un ENLACE PRIVADO que el dueño crea en Panel → Pedidos («Pedidos por
 hacer, sin clave»); crear uno nuevo anula el anterior y en Redis solo queda su
-huella (`taller:enlace`). Muestra SOLO distrito (el final de la dirección),
+huella (`taller:enlace`). La clave va tras el «#» (`/taller#k=…`) y viaja
+en la cabecera `X-Clave-Taller`: nunca en `?k=`, que acaba en los registros y
+en Google/Meta (esa página no se mide ni cuenta visitas). Muestra SOLO distrito (el final de la dirección),
 modelo, medida, color, opciones, fecha y horario. **Nunca añadas ahí nombre,
 teléfono, dirección, DNI, correo, observaciones, código ni monto**: la lista de
 campos es cerrada (`pedidoParaTaller`) y `pruebas/taller.test.js` lo vigila.
