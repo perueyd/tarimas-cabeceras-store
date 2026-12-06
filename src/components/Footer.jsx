@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { correoCorporativo, enlaceCorreoCorporativo } from '../lib/contacto.js';
+import { canalWhatsapp, correoCorporativo, enlaceCorreoCorporativo } from '../lib/contacto.js';
 import { NOMBRE_TIENDA } from '../data/sitio.js';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
@@ -100,6 +100,7 @@ export default function Footer() {
   const legal = storeConfig.legal || {};
   const redes = Object.keys(SOCIAL_ICONS).filter((k) => social[k]);
   const correoVentas = correoCorporativo(storeConfig);
+  const canal = canalWhatsapp(storeConfig);
   const whatsapp = String(storeConfig.contacto?.whatsapp || storeConfig.whatsapp || '').replace(/\D/g, '');
   const telefono = whatsapp ? storeConfig.contacto?.telefonoFormato || whatsapp : '';
 
@@ -156,6 +157,14 @@ export default function Footer() {
               🏢 Ventas corporativas:{' '}
               <a href={enlaceCorreoCorporativo(correoVentas)} className="break-all font-medium text-neutral-800 underline-offset-4 hover:underline">
                 {correoVentas}
+              </a>
+            </p>
+          )}
+          {canal && (
+            <p>
+              📢 Ofertas y novedades:{' '}
+              <a href={canal} target="_blank" rel="noreferrer" className="font-medium text-neutral-800 underline-offset-4 hover:underline">
+                Únete a nuestro canal de WhatsApp
               </a>
             </p>
           )}

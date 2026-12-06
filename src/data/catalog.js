@@ -27,6 +27,11 @@ export const storeConfig = {
     // Ventas corporativas (empresas, por volumen, con factura): sale en el pie
     // de página, en el pago al pedir factura y lo da CHAT-ED (src/lib/contacto.js).
     correoCorporativo: 'corporacionagamenon@gmail.com',
+    // Canal de WhatsApp (dueño, 06/12/2026): sale en el pie de página y al
+    // terminar la compra. Se sigue por voluntad propia, así que es la forma
+    // legal de avisar de ofertas (no mensajes masivos sin permiso, Ley 29571
+    // art. 58.1.e). src/lib/contacto.js.
+    canalWhatsapp: 'https://whatsapp.com/channel/0029VbDWZSvA2pL2Z3VBkO1I',
   },
 
   // ---------- Datos del negocio (Libro de Reclamaciones) ----------
