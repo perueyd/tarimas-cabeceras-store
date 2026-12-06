@@ -82,6 +82,10 @@ export async function saveOrder(order, extra = {}) {
     try {
       await redisCmd(['LPUSH', 'pedidos', JSON.stringify(order)]);
       saved = true;
+      // Al índice desde el primer momento, también los de tarjeta y Yape: sin
+      // esto solo se encontraban recorriendo los 1000 últimos, y un cliente
+      // antiguo no podía ver su garantía ni su constancia.
+      await indexarPedido(order);
     } catch {
       console.log('PEDIDO (error Redis):', JSON.stringify(order));
     }
@@ -145,6 +149,10 @@ export async function buscarPedido(code) {
 
 export async function reemplazarEnLista(clave, valorViejo, valorNuevo) {
   if (!hasDB) return false;
+  // Sin cambios no se toca nada. Con el valor IDÉNTICO, el LREM de abajo
+  // borraba las dos copias —la vieja y la nueva— y el pedido desaparecía
+  // (pasaba con un aviso de Culqi repetido o al guardar sin cambiar nada).
+  if (valorViejo === valorNuevo) return true;
   await redisCmd(['LPUSH', clave, valorNuevo]);
   await redisCmd(['LREM', clave, '0', valorViejo]);
   return true;
@@ -157,7 +165,9 @@ export async function reemplazarEnLista(clave, valorViejo, valorNuevo) {
 // Devuelve el pedido actualizado, o null si no existe.
 export async function actualizarPedido(code, cambiar) {
   if (!hasDB || !code) return null;
-  const data = await redisCmd(['LRANGE', 'pedidos', '0', '499']);
+  // La lista entera: con un tope, los pedidos antiguos no se podían marcar
+  // «Entregado» (y su garantía no empezaba a contar).
+  const data = await redisCmd(['LRANGE', 'pedidos', '0', '-1']);
   for (const raw of data.result || []) {
     let order;
     try { order = JSON.parse(raw); } catch { continue; }
@@ -173,7 +183,7 @@ export async function actualizarPedido(code, cambiar) {
 
 export async function deleteOrder(code) {
   if (!hasDB) return false;
-  const data = await redisCmd(['LRANGE', 'pedidos', '0', '499']);
+  const data = await redisCmd(['LRANGE', 'pedidos', '0', '-1']);
   const list = data.result || [];
   const raw = list.find((x) => {
     try { return JSON.parse(x).code === code; } catch { return false; }
@@ -184,6 +194,17 @@ export async function deleteOrder(code) {
   // pedido que el dueño ya borró del panel.
   try { await redisCmd(['HDEL', IDX, code]); } catch { /* el índice es auxiliar */ }
   return true;
+}
+
+/**
+ * Aparta una clave UNA sola vez (SET … NX): devuelve true solo al primero que
+ * llega. Sirve cuando dos caminos pueden hacer lo mismo a la vez (el navegador
+ * y el aviso de Culqi, o dos avisos repetidos) y solo uno debe hacerlo.
+ */
+export async function apartarUnaVez(clave, valor, segundos) {
+  if (!hasDB) return true;
+  const r = await redisCmd(['SET', clave, String(valor), 'NX', 'EX', String(segundos)]);
+  return r.result === 'OK';
 }
 
 /** `limit = 0` lee la lista entera. */

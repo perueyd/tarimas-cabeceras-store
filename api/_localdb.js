@@ -84,10 +84,19 @@ export function localRedisCmd(command) {
       break;
     }
 
-    case 'SET':
-      db[key] = { t: 's', v: String(args[0]) };
+    // SET con NX (solo si no existe) y EX (segundos), como Upstash.
+    case 'SET': {
+      const opciones = args.slice(1).map((x) => String(x).toUpperCase());
+      if (opciones.includes('NX') && entry) {
+        result = null;
+        mutado = false;
+        break;
+      }
+      const ex = opciones.indexOf('EX');
+      db[key] = { t: 's', v: String(args[0]), ...(ex >= 0 && { exp: Date.now() + Number(args[ex + 2]) * 1000 }) };
       result = 'OK';
       break;
+    }
 
     // INCR crea la clave en 0 si no existe. Devuelve NÚMERO: _ratelimit.js
     // compara con === 1 para saber si es el primer intento de la ventana.

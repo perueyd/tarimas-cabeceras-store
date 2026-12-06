@@ -24,6 +24,10 @@ function adelantoDelPedido(montoFinal, storeConfig) {
 }
 
 const METODOS_VALIDOS = ['Yape', 'Plin', 'Transferencia bancaria', 'Tarjeta/Yape (Culqi)', 'Yape/Plin', 'Contra entrega'];
+// Lo que puede mandar el pago para un pedido SIN cobro automático (el
+// Checkout usa estos mismos nombres). Antes se guardaba cualquier texto, y un
+// pedido sin pagar podía aparecer en el panel como «Tarjeta (Culqi)».
+const METODOS_MANUALES = ['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega'];
 
 // POST   -> registra un pedido (pagos manuales: Yape/Plin directo, transferencia).
 // GET    -> ?code=  seguimiento público de UN pedido (sin datos sensibles, sin clave).
@@ -41,6 +45,9 @@ export default async function handler(req, res) {
     const telefono = s(body.telefono, 30);
     if (!metodo || !nombre || !telefono) {
       return res.status(400).json({ error: 'Faltan datos del pedido (metodo, nombre, telefono).' });
+    }
+    if (!METODOS_MANUALES.includes(metodo)) {
+      return res.status(400).json({ error: 'Elige una forma de pago válida.' });
     }
     // SEGURIDAD: el monto se recalcula desde el catálogo ACTUAL; se ignora el del navegador.
     const catalog = await getCatalog();
@@ -77,8 +84,12 @@ export default async function handler(req, res) {
     const { descuento, total: montoFinal, vieneDePromo } = mejorTotal(priced.total, promoDescuento, descuentoAuto);
     const descuentoDePromo = vieneDePromo;
     promoDescuento = descuento;
-    // Ganó la oferta automática: el cupón no se usa, así que su uso se devuelve.
-    if (!descuentoDePromo) await reserva.liberar();
+    // Ganó la oferta automática: el cupón no se usa, así que su uso se devuelve
+    // y el pedido no lo nombra (si no, el panel le atribuía un descuento ajeno).
+    if (!descuentoDePromo) {
+      await reserva.liberar();
+      promoCode = null;
+    }
 
     // Si el precio no cuadra, el pedido no se crea y el uso tampoco se gasta.
     const control = comprobarMontoEsperado(montoFinal, body.montoMostrado);

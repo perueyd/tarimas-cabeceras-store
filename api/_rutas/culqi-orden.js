@@ -2,10 +2,10 @@ import { limpiarObservaciones } from '../../src/lib/observaciones.js';
 import { leerDatosComprobante } from '../../src/lib/documento.js';
 import { NOMBRE_TIENDA } from '../../src/data/sitio.js';
 import { esLlaveDePrueba, motivoParaNoCobrar } from '../../src/lib/culqiPrueba.js';
-import { hasDB, newOrderCode, redisCmd, saveOrder, indexarPedido, actualizarPedido, buscarPedido } from '../_store.js';
+import { hasDB, newOrderCode, redisCmd, saveOrder, actualizarPedido, buscarPedido, apartarUnaVez } from '../_store.js';
 import { s } from '../_pricing.js';
 import { separarIGV } from '../_impuestos.js';
-import { registerPromoUsage } from '../_promo.js';
+import { registerPromoUsage, sumarUso } from '../_promo.js';
 import { agregarAlHistorial } from '../_historial.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
 import { avisarError } from '../_alertas.js';
@@ -39,6 +39,11 @@ const VIGENCIA_SEGUNDOS = 24 * 60 * 60;
 const PENDIENTE = (id) => `culqi:orden:${id}`;
 // Qué pedido de la tienda corresponde a cada orden de Culqi.
 const PEDIDO_DE = (id) => `culqi:pedido:${id}`;
+// Estado del cupón de cada orden: «apartado» = el uso está reservado.
+const CUPON = (id) => `culqi:cupon:${id}`;
+// Se crea una sola vez, cuando el uso se cuenta (pagó) O se devuelve (venció):
+// así un aviso repetido no cuenta ni devuelve dos veces.
+const CUPON_CERRADO = (id) => `culqi:cupon-cerrado:${id}`;
 const TRES_DIAS = 3 * 24 * 60 * 60;
 const UN_ANIO = 365 * 24 * 60 * 60;
 
@@ -187,11 +192,12 @@ async function cambiar(req, res, llave) {
       return res.status(502).json({ error: 'No pudimos anular el código de pago. Escríbenos por WhatsApp.' });
     }
   }
-  await actualizarPedido(code, (p) =>
-    p.estado === 'Pagado'
-      ? p
-      : { ...p, estado: 'Cancelado', nota: 'El cliente cambió la forma de pago: se anuló la orden de Culqi.' }
+  const pedido = await actualizarPedido(code, (p) =>
+    p.estado === 'Pago por verificar'
+      ? { ...p, estado: 'Cancelado', nota: 'El cliente cambió la forma de pago: se anuló la orden de Culqi.' }
+      : p
   );
+  if (pedido?.estado === 'Cancelado') await devolverCupon(id, pedido);
   return res.status(200).json({ ok: true });
 }
 
@@ -201,9 +207,14 @@ export function idDeOrden(valor) {
   return /^ord_(live|test)_[A-Za-z0-9]{6,40}$/.test(v) ? v : null;
 }
 
-/** La orden tal como la tiene Culqi (consultada con la llave privada), o null. */
+/**
+ * La orden tal como la tiene Culqi (consultada con la llave privada), o null
+ * si Culqi no la conoce. Si Culqi está caído LANZA: no es lo mismo «esa orden
+ * no existe» que «no pude preguntar», y el aviso tiene que poder reintentarse.
+ */
 export async function leerOrden(id, llave) {
   const r = await fetch(`${API}/${id}`, { headers: { Authorization: `Bearer ${llave}` } });
+  if (r.status >= 500) throw new Error(`Culqi respondió ${r.status} al consultar la orden`);
   const orden = await r.json().catch(() => null);
   return r.ok && orden?.object === 'order' ? orden : null;
 }
@@ -235,6 +246,18 @@ export async function guardarPedidoDeOrden(id, llave) {
     return { error: 'El monto de la orden no coincide.', status: 409, orden };
   }
 
+  // Se aparta la orden ANTES de guardar: el navegador y el aviso de Culqi
+  // pueden llegar a la vez, los dos veían «aún no guardado» y el pedido se
+  // guardaba dos veces (y el cupón se contaba dos veces).
+  if (!(await apartarUnaVez(PEDIDO_DE(id), pendiente.code, UN_ANIO))) {
+    for (let i = 0; i < 5; i++) {
+      const pedido = await buscarPedido(pendiente.code);
+      if (pedido) return { pedido, orden, existia: true };
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    return { error: 'Tu pedido se está registrando. Recarga la página en un momento.', status: 503, orden };
+  }
+
   const { descuentoDePromo, ...datos } = pendiente;
   const pagado = orden.state === 'paid';
   const pedido = {
@@ -247,51 +270,84 @@ export async function guardarPedidoDeOrden(id, llave) {
   };
   const guardado = await saveOrder(pedido);
   if (!guardado) {
+    // Se suelta la orden para que el siguiente intento (o aviso) pueda guardarlo.
+    await redisCmd(['DEL', PEDIDO_DE(id)]).catch(() => {});
     await avisarError('orden Culqi', `No se guardó el pedido ${pedido.code} de la orden ${id}`);
     return { error: 'No pudimos registrar tu pedido. Escríbenos por WhatsApp.', status: 500, orden };
   }
-  await indexarPedido(pedido);
-  await redisCmd(['SET', PEDIDO_DE(id), pedido.code]);
-  await redisCmd(['EXPIRE', PEDIDO_DE(id), String(UN_ANIO)]);
-  if (pagado) await contarCupon(pedido, descuentoDePromo);
-  else {
-    await redisCmd(['SET', `culqi:cupon:${id}`, descuentoDePromo ? '1' : '0']);
-    await redisCmd(['EXPIRE', `culqi:cupon:${id}`, String(TRES_DIAS)]);
+  if (descuentoDePromo && pedido.promoCode) {
+    await sumarUso(pedido.promoCode, 1);
+    await redisCmd(['SET', CUPON(id), 'apartado', 'EX', String(TRES_DIAS)]);
   }
+  if (pagado) await contarCupon(id, pedido);
   return { pedido, orden };
 }
 
 /**
  * Lo que dice el aviso de Culqi: «paid» → Pagado; «expired» o «deleted» →
- * Cancelado (si no estaba pagado). Devuelve el pedido como quedó, o null.
+ * Cancelado (solo si seguía «Pago por verificar»). Devuelve el pedido como
+ * quedó, o null si la orden no es de esta tienda.
+ *
+ * LANZA un error si no se pudo consultar a Culqi o guardar: el aviso responde
+ * 500 y Culqi lo repite. Antes respondía 200 y un pago que sí llegó se
+ * quedaba «por verificar» para siempre.
+ *
+ * Culqi puede repetir el mismo aviso: nada de aquí cambia un pedido ya
+ * entregado ni cuenta el cupón dos veces.
  */
 export async function aplicarEstadoDeOrden(id, llave) {
   const orden = await leerOrden(id, llave);
-  if (!orden) return null;
+  if (!orden) return null; // no es una orden de Culqi: aviso falso o de otra tienda
   if (orden.state === 'paid') {
     const r = await guardarPedidoDeOrden(id, llave);
-    if (r.error || !r.pedido) return null;
-    if (r.pedido.estado === 'Pagado') return r.pedido;
-    const nuevo = await actualizarPedido(r.pedido.code, (p) => ({ ...p, estado: 'Pagado', pagadoEn: new Date().toISOString() }));
-    const cupon = (await redisCmd(['GET', `culqi:cupon:${id}`])).result === '1';
-    if (nuevo) await contarCupon(nuevo, cupon);
-    return nuevo;
+    if (r.error) {
+      if (r.status >= 500) throw new Error(r.error);
+      return null;
+    }
+    let pedido = r.pedido;
+    if (['Pago por verificar', 'Cancelado'].includes(pedido.estado)) {
+      if (pedido.estado === 'Cancelado') {
+        await avisarError('orden Culqi', `Llegó el pago de un pedido ya cancelado (${pedido.code}). Revisa si el cliente pagó dos veces.`);
+      }
+      pedido = await actualizarPedido(pedido.code, (p) =>
+        ['Pago por verificar', 'Cancelado'].includes(p.estado) ? { ...p, estado: 'Pagado', pagadoEn: new Date().toISOString() } : p
+      );
+      if (!pedido) throw new Error(`No se pudo marcar pagado el pedido de la orden ${id}`);
+    }
+    await contarCupon(id, pedido);
+    return pedido;
   }
   if (['expired', 'deleted'].includes(orden.state)) {
     const code = (await redisCmd(['GET', PEDIDO_DE(id)])).result;
     if (!code) return null;
-    return actualizarPedido(code, (p) =>
-      p.estado === 'Pagado' ? p : { ...p, estado: 'Cancelado', nota: 'La orden de Culqi venció sin pagarse.' }
+    // Solo lo que seguía esperando el pago. Un pedido que el cliente canceló
+    // al cambiar de forma de pago conserva su nota (no «venció sin pagarse»).
+    const pedido = await actualizarPedido(code, (p) =>
+      p.estado === 'Pago por verificar' ? { ...p, estado: 'Cancelado', nota: 'La orden de Culqi venció sin pagarse.' } : p
     );
+    if (pedido?.estado === 'Cancelado') await devolverCupon(id, pedido);
+    return pedido;
   }
   return null;
 }
 
-// El uso del cupón solo se cuenta cuando el dinero llegó y el descuento salió de él.
-async function contarCupon(pedido, descuentoDePromo) {
-  if (!pedido.promoCode || !descuentoDePromo) return;
+// El uso del cupón se cuenta una sola vez, cuando el dinero llegó y el
+// descuento salió de él. El contador atómico ya se sumó al registrar.
+async function contarCupon(id, pedido) {
+  const estado = (await redisCmd(['GET', CUPON(id)])).result;
+  // «1»: órdenes registradas antes de este cambio, cuyo uso aún no se sumó.
+  if (estado !== 'apartado' && estado !== '1') return;
+  if (!(await apartarUnaVez(CUPON_CERRADO(id), 'contado', TRES_DIAS))) return;
+  if (estado === '1') await sumarUso(pedido.promoCode, 1);
   await registerPromoUsage(pedido.promoCode).catch(() => {});
   await agregarAlHistorial(pedido.promoCode, { nombre: pedido.nombre, telefono: pedido.telefono, email: pedido.email }, pedido.monto, pedido.promoDescuento).catch(() => {});
+}
+
+// La orden venció o se anuló sin pagarse: el uso apartado vuelve al cupón.
+async function devolverCupon(id, pedido) {
+  if ((await redisCmd(['GET', CUPON(id)])).result !== 'apartado') return;
+  if (!(await apartarUnaVez(CUPON_CERRADO(id), 'devuelto', TRES_DIAS))) return;
+  await sumarUso(pedido.promoCode, -1);
 }
 
 /** Los datos del cliente que manda el pago, limpios y con tope (como en create-charge.js). */
