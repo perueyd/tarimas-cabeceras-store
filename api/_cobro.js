@@ -55,7 +55,8 @@ export async function calcularCobro(body = {}, { reserva } = {}) {
   return {
     items: priced.items,
     montoFinal,
-    promoCode,
+    // Si ganó la oferta automática, el cupón no se aplicó: el pedido no lo nombra.
+    promoCode: vieneDePromo ? promoCode : null,
     promoDescuento: descuento,
     descuentoDePromo: vieneDePromo,
     referido,

@@ -101,6 +101,8 @@ const pagoConTarjeta = (extra = {}) =>
 const pedidoYape = (extra = {}) =>
   llamar(pedidos, { metodo: 'Yape', nombre: 'Ana', telefono: '999', items: ITEMS, promoCode: 'DIEZ', montoMostrado: 180, ...extra });
 
+const guardado = () => JSON.parse((db.get('pedidos') || [])[0]);
+
 // --- Tarjeta (Culqi) ---------------------------------------------------------
 test('cupón + tarjeta rechazada: el uso se devuelve', async () => {
   prepararTienda();
@@ -183,6 +185,16 @@ test('pedido Yape: si gana la oferta automática, el cupón no se gasta', async 
   prepararTienda({ ofertaAuto: 25 });
   const res = await pedidoYape({ montoMostrado: 150 });
   assert.equal(res.statusCode, 200);
+  assert.equal(usos(), 0);  // Y el pedido no nombra el cupón: el panel le atribuía un descuento que no dio.
+  assert.equal(guardado().promoCode, null);
+});
+
+// Un pedido sin pagar no puede decir que se cobró con tarjeta: el método de
+// un pedido manual es uno de la lista (antes se guardaba cualquier texto).
+test('pedido manual: solo formas de pago manuales', async () => {
+  prepararTienda();
+  const res = await pedidoYape({ metodo: 'Tarjeta/Yape (Culqi)' });
+  assert.equal(res.statusCode, 400);
   assert.equal(usos(), 0);
 });
 

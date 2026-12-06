@@ -22,7 +22,8 @@ const db = new Map();
 function redis([cmd, key, ...args]) {
   switch (cmd) {
     case 'GET': return db.get(key) ?? null;
-    case 'SET': db.set(key, args[0]); return 'OK';
+    case 'SET': if (args.includes('NX') && db.has(key)) return null; db.set(key, args[0]); return 'OK';
+    case 'DEL': return db.delete(key) ? 1 : 0;
     case 'MGET': return [key, ...args].map((k) => db.get(k) ?? null);
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); return n; }
     case 'EXPIRE': return 1;
@@ -30,7 +31,9 @@ function redis([cmd, key, ...args]) {
     case 'HGET': return db.get(key)?.[args[0]] ?? null;
     case 'HINCRBY': { const h = db.get(key) || {}; h[args[0]] = String(Number(h[args[0]] || 0) + Number(args[1])); db.set(key, h); return Number(h[args[0]]); }
     case 'LPUSH': { const l = db.get(key) || []; l.unshift(...args); db.set(key, l); return l.length; }
-    case 'LREM': { const l = db.get(key) || []; const i = l.indexOf(args[1]); if (i >= 0) l.splice(i, 1); db.set(key, l); return i >= 0 ? 1 : 0; }
+    // Como Redis: con 0 borra TODAS las copias (la versión anterior borraba
+    // una y escondía que un pedido guardado sin cambios desaparecía).
+    case 'LREM': { const l = db.get(key) || []; const resto = l.filter((x) => x !== args[1]); db.set(key, resto); return l.length - resto.length; }
     case 'LRANGE': return (db.get(key) || []).slice(Number(args[0]), Number(args[1]) === -1 ? undefined : Number(args[1]) + 1);
     case 'LTRIM': return 'OK';
     default: return null;
@@ -233,4 +236,92 @@ test('cambiar forma de pago: si Culqi ya cobró, no se cancela', async () => {
   assert.equal(r.statusCode, 409);
   assert.match(r.cuerpo.error, /ya está pagado/);
   assert.notEqual(pedidos()[0].estado, 'Cancelado');
+});
+
+// ---- Fallos que encontró la revisión de código del 06/12/2026 ----
+
+// Culqi repite avisos. Un «pagado» repetido devolvía a «Pagado» un pedido ya
+// entregado; y como el pedido quedaba idéntico, LPUSH + LREM borraba las dos
+// copias y el pedido DESAPARECÍA de la lista.
+test('aviso de pago repetido: no toca un pedido entregado ni lo hace desaparecer', async () => {
+  preparar();
+  const id = await crearYGenerarCodigo();
+  await llamar(rutaOrden, { query: { accion: 'registrar' }, body: { orderId: id } });
+  ordenes.get(id).state = 'paid';
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } });
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } });
+  assert.equal(pedidos().length, 1, 'el aviso repetido no borra el pedido');
+  // El dueño lo entrega; luego Culqi repite el aviso.
+  const p = pedidos()[0];
+  const entregado = JSON.stringify({ ...p, estado: 'Entregado' });
+  db.set('pedidos', [entregado]);
+  db.set('pedidos:idx', { [p.code]: entregado });
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } });
+  assert.equal(pedidos().length, 1);
+  assert.equal(pedidos()[0].estado, 'Entregado');
+});
+
+test('el navegador y el aviso a la vez: un solo pedido', async () => {
+  preparar();
+  const id = await crearYGenerarCodigo();
+  ordenes.get(id).state = 'paid';
+  await Promise.all([
+    llamar(rutaOrden, { query: { accion: 'registrar' }, body: { orderId: id } }),
+    llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } }),
+  ]);
+  assert.equal(pedidos().length, 1);
+});
+
+test('cupón con PagoEfectivo: el uso se aparta, se cuenta una vez al pagar y vuelve si vence', async () => {
+  const usos = () => Number(db.get('promo:usos')?.DIEZ || 0);
+  const usadosLista = () => JSON.parse(db.get('promo:codes'))[0].usados || 0;
+  const conCupon = { ...DATOS, promoCode: 'DIEZ', montoMostrado: 180 };
+  async function ordenConCupon() {
+    const r = await llamar(rutaOrden, { query: { accion: 'crear' }, body: conCupon });
+    assert.equal(r.statusCode, 200, JSON.stringify(r.cuerpo));
+    Object.assign(ordenes.get(r.cuerpo.orderId), { state: 'pending', payment_code: '999' });
+    await llamar(rutaOrden, { query: { accion: 'registrar' }, body: { orderId: r.cuerpo.orderId } });
+    return r.cuerpo.orderId;
+  }
+
+  preparar();
+  db.set('promo:codes', JSON.stringify([{ code: 'DIEZ', activo: true, tipo: 'porcentaje', valor: 10, maxUsos: 5 }]));
+  const pagada = await ordenConCupon();
+  assert.equal(usos(), 1, 'con el CIP generado, el uso queda apartado');
+  ordenes.get(pagada).state = 'paid';
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id: pagada } } });
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id: pagada } } });
+  assert.equal(usos(), 1, 'pagar no lo suma otra vez');
+  assert.equal(usadosLista(), 1, 'el panel lo cuenta una sola vez aunque el aviso se repita');
+
+  const vencida = await ordenConCupon();
+  assert.equal(usos(), 2);
+  ordenes.get(vencida).state = 'expired';
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id: vencida } } });
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id: vencida } } });
+  assert.equal(usos(), 1, 'la orden vencida devuelve su uso, una sola vez');
+});
+
+test('si Culqi no responde, el aviso pide que lo repitan (500), no dice «listo»', async () => {
+  preparar();
+  const id = await crearYGenerarCodigo();
+  await llamar(rutaOrden, { query: { accion: 'registrar' }, body: { orderId: id } });
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, opts) =>
+    String(url).startsWith('https://api.culqi.com') ? { ok: false, status: 503, json: async () => ({}) } : original(url, opts);
+  try {
+    const r = await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } });
+    assert.equal(r.statusCode, 500);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('si el cliente cambió de forma de pago, el aviso «deleted» no cambia la nota', async () => {
+  preparar();
+  const id = await crearYGenerarCodigo();
+  const reg = await llamar(rutaOrden, { query: { accion: 'registrar' }, body: { orderId: id } });
+  await llamar(rutaOrden, { query: { accion: 'cambiar' }, body: { orderId: id, code: reg.cuerpo.orderCode } });
+  await llamar(rutaAviso, { body: { type: 'order.status.changed', data: { id } } });
+  assert.match(pedidos()[0].nota, /cambió la forma de pago/);
 });

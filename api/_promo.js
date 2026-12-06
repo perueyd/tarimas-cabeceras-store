@@ -227,6 +227,18 @@ export async function liberarUso(code, maxUsos) {
   } catch { /* si la base falla, el peor caso es un uso de menos: lo de antes */ }
 }
 
+// Suma (o resta, con -1) un uso en el contador atómico, sin comprobar el
+// límite. Para las órdenes de Culqi (PagoEfectivo, billeteras, Cuotéalo): el
+// cliente ya tiene su código CIP con el descuento, así que el uso se aparta
+// al registrarlo y se devuelve si la orden vence o se anula. Antes no pasaban
+// por este contador y un cupón limitado se podía usar más veces de la cuenta.
+export async function sumarUso(code, n = 1) {
+  if (!hasDB || !code) return;
+  try {
+    await redisCmd(['HINCRBY', KEY_USOS, normalizeCode(code), String(n)]);
+  } catch { /* no se bloquea un pago por no poder contar un uso */ }
+}
+
 // Ayudante para los dos sitios que cobran (create-charge y orders): guarda
 // qué se reservó y garantiza que se devuelve COMO MUCHO una vez, aunque el
 // código llame a liberar() desde varios caminos de error.
