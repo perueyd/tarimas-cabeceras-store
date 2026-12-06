@@ -110,6 +110,19 @@ export default function BrandingTab({ catalog, api, flash }) {
               CHAT-ED se lo da a quien compra para una empresa. Déjalo vacío para no mostrarlo.
             </span>
           </label>
+          <label className="block">
+            <span className="text-sm font-medium text-neutral-700">Canal de WhatsApp</span>
+            <input
+              type="url"
+              value={data.contacto.canalWhatsapp ?? ''}
+              onChange={(e) => setData({ ...data, contacto: { ...data.contacto, canalWhatsapp: e.target.value } })}
+              placeholder="https://whatsapp.com/channel/…"
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            />
+            <span className="mt-1 block text-xs text-neutral-500">
+              Sale en el pie de página y al terminar la compra («Únete a nuestro canal»). Déjalo vacío para no mostrarlo.
+            </span>
+          </label>
         </div>
       </section>
 

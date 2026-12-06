@@ -17,3 +17,13 @@ export function correoCorporativo(storeConfig = {}) {
 export function enlaceCorreoCorporativo(correo) {
   return `mailto:${correo}?subject=${encodeURIComponent('Ventas corporativas')}`;
 }
+
+// El canal de WhatsApp de la tienda (panel → Branding → Contacto). Solo se
+// acepta un enlace de canal de verdad: cualquier otra cosa no se muestra, para
+// que un error de tipeo no mande al cliente a un sitio que no es el nuestro.
+const FORMA_DE_CANAL = /^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9]{10,40}$/;
+
+export function canalWhatsapp(storeConfig = {}) {
+  const enlace = String(storeConfig?.contacto?.canalWhatsapp || '').trim();
+  return FORMA_DE_CANAL.test(enlace) ? enlace : '';
+}

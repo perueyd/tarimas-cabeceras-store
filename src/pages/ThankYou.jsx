@@ -5,6 +5,7 @@ import { borrarParaCambiar, guardarParaCambiar, leerParaCambiar } from '../lib/c
 import { rutaDeConstancia } from '../lib/constancia.js';
 import { NOMBRE_TIENDA, SITIO_URL } from '../data/sitio.js';
 import { useCatalog } from '../context/CatalogContext.jsx';
+import { canalWhatsapp } from '../lib/contacto.js';
 import { currencyFormatter } from '../data/catalog.js';
 import RecommendedProducts from '../components/RecommendedProducts.jsx';
 import PostPurchaseSurvey from '../components/PostPurchaseSurvey.jsx';
@@ -169,6 +170,7 @@ export default function ThankYou() {
             <BotonCopiar texto={state.orderCode} />
           </p>
           <EnviarPorWhatsApp state={state} />
+          <UnirseAlCanal />
           <Link
             to={`/seguimiento?codigo=${encodeURIComponent(state.orderCode)}`}
             className="mt-2 inline-block text-sm text-sky-700 underline"
@@ -259,6 +261,28 @@ function BotonCopiar({ texto }) {
  * cliente toca «Enviar» en su WhatsApp (el envío automático exige la API
  * de WhatsApp Business, que es de pago).
  */
+// Al terminar la compra el cliente está contento: buen momento para invitarlo
+// al canal de WhatsApp (dueño, 06/12/2026). Es él quien decide seguirlo, que
+// es lo que exige la ley para recibir ofertas (Ley 29571, art. 58.1.e).
+function UnirseAlCanal() {
+  const { storeConfig } = useCatalog();
+  const canal = canalWhatsapp(storeConfig);
+  if (!canal) return null;
+  return (
+    <div className="mt-3">
+      <a
+        href={canal}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-2 rounded-lg border border-[#25D366] px-4 py-2 text-sm font-medium text-[#128C7E] hover:bg-[#25D366]/10"
+      >
+        📢 Únete a nuestro canal de WhatsApp
+      </a>
+      <p className="mt-1 text-xs text-neutral-500">Ofertas, novedades y avisos de nuestros lives.</p>
+    </div>
+  );
+}
+
 function EnviarPorWhatsApp({ state }) {
   const { storeConfig } = useCatalog();
   const numero = String(storeConfig.contacto?.whatsapp || storeConfig.whatsapp || '').replace(/\D/g, '');
