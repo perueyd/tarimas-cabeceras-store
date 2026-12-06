@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { fechaLegible } from '../lib/camposCheckout.js';
 import { useMeta } from '../lib/meta.js';
@@ -14,21 +13,25 @@ const ordenDeEntrega = (p) => (String(p.entrega).match(/\d{4}-\d{2}-\d{2}/)?.[0]
 export default function Taller() {
   useMeta({ titulo: 'Pedidos por hacer', descripcion: 'Lista interna del taller.' });
   const { getSizeById, getColorById } = useCatalog();
-  const [params] = useSearchParams();
   const [pendientes, setPendientes] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const k = params.get('k');
+    // La clave va tras el «#» (el navegador no la envía a ningún servidor). Un
+    // enlace antiguo con «?k=» se pasa a «#k=» sin recargar, para que lo que se
+    // guarde en la pantalla de inicio sea ya el enlace seguro.
+    const antigua = new URLSearchParams(window.location.search).get('k');
+    if (antigua) window.history.replaceState(null, '', `/taller#k=${antigua}`);
+    const k = antigua || new URLSearchParams(window.location.hash.slice(1)).get('k');
     if (!k) {
       setError('Falta el enlace privado. Ábrelo desde el enlace que te pasaron.');
       return;
     }
-    fetch(`/api/taller?k=${encodeURIComponent(k)}`)
+    fetch('/api/taller', { headers: { 'X-Clave-Taller': k } })
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
       .then(({ ok, d }) => (ok ? setPendientes(d.pendientes) : setError(d?.error || 'No se pudo cargar.')))
       .catch(() => setError('No se pudo cargar. Revisa tu conexión.'));
-  }, [params]);
+  }, []);
 
   const lista = (pendientes || []).slice().sort((a, b) => ordenDeEntrega(a).localeCompare(ordenDeEntrega(b)));
 

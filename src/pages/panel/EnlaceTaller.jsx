@@ -16,7 +16,7 @@ export default function EnlaceTaller({ clavePanel }) {
       const res = await fetch('/api/taller', { method: 'POST', headers: { Authorization: `Bearer ${clavePanel}` } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'No se pudo crear el enlace.');
-      setEnlace(`${SITIO_URL}/taller?k=${data.clave}`);
+      setEnlace(`${SITIO_URL}/taller#k=${data.clave}`);
       setEstado('');
     } catch (err) {
       setEstado(err.message);

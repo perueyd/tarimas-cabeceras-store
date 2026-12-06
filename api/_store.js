@@ -186,6 +186,7 @@ export async function deleteOrder(code) {
   return true;
 }
 
+/** `limit = 0` lee la lista entera. */
 export async function listOrders(limit = 200) {
   if (!hasDB) return null;
   const data = await redisCmd(['LRANGE', 'pedidos', '0', String(limit - 1)]);

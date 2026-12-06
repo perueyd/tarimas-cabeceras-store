@@ -53,6 +53,9 @@ function AnalyticsTracker() {
   }, []);
 
   useEffect(() => {
+    // /taller lleva su clave privada en el enlace y la usa el propio negocio:
+    // ni Google, ni Meta, ni el contador de visitas.
+    if (location.pathname.startsWith('/taller')) return;
     trackPageView(location.pathname);
     // Contador propio. A diferencia del de arriba, este funciona acepte o no
     // las cookies, porque no guarda nada de la persona — y es, hoy por hoy, lo
