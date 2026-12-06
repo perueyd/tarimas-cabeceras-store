@@ -996,15 +996,24 @@ export default function Checkout() {
                 </p>
               )}
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field
-                  label={soloServicios ? 'Fecha preferida' : 'Fecha de entrega preferida'}
-                  name="entregaFecha"
-                  type="date"
-                  value={form.entregaFecha}
-                  onChange={handleChange}
-                  min={primerDiaDeEntrega(new Date(), reglaEntrega)}
-                  marcado={faltante}
-                />
+                {/* El día de la semana justo debajo de la fecha (dueño,
+                    06/12/2026): el calendario solo enseña números. */}
+                <div>
+                  <Field
+                    label={soloServicios ? 'Fecha preferida' : 'Fecha de entrega preferida'}
+                    name="entregaFecha"
+                    type="date"
+                    value={form.entregaFecha}
+                    onChange={handleChange}
+                    min={primerDiaDeEntrega(new Date(), reglaEntrega)}
+                    marcado={faltante}
+                  />
+                  {form.entregaFecha && (
+                    <p className="mt-1 text-sm font-medium text-neutral-700">
+                      📅 {fechaLegible(form.entregaFecha).replace(/^./, (c) => c.toUpperCase())}
+                    </p>
+                  )}
+                </div>
                 <label className="text-sm" data-campo="entregaHorario">
                   <span className="mb-1 block text-neutral-700">Rango de horario</span>
                   <select
