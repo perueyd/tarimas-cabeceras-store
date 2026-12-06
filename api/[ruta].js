@@ -55,7 +55,10 @@ const RUTAS = {
 
 export default async function handler(req, res) {
   const ruta = String(req.query?.ruta || '').toLowerCase();
-  const cargar = RUTAS[ruta];
+  // Solo las rutas propias del mapa: «constructor» o «__proto__» existen en
+  // todo objeto de JavaScript y daban un error 500 —con su aviso al
+  // teléfono— a quien escribiera /api/constructor.
+  const cargar = Object.hasOwn(RUTAS, ruta) ? RUTAS[ruta] : null;
 
   if (!cargar) {
     return res.status(404).json({ error: `No existe /api/${ruta}` });

@@ -59,12 +59,17 @@ const ORDEN = ['products', 'categories', 'colors', 'sizes', 'showcase', 'config'
 // Upstash en cada visita.
 export const CLAVE_LIVE = 'live:config';
 
-function leerJson(crudo) {
+// Un dato dañado NO es lo mismo que «no hay nada»: si se tomara por vacío, la
+// siguiente edición guardaría el catálogo de fábrica (4 productos de ejemplo)
+// encima del real. Por eso devuelve FALLO, igual que cuando Redis no responde.
+function leerJson(crudo, { lista = false } = {}) {
   if (crudo == null) return null;
   try {
-    return JSON.parse(crudo) ?? null;
+    const valor = JSON.parse(crudo) ?? null;
+    if (lista && valor !== null && !Array.isArray(valor)) return FALLO;
+    return valor;
   } catch {
-    return null;
+    return FALLO;
   }
 }
 
@@ -73,7 +78,11 @@ async function leerTodo() {
   try {
     const data = await redisCmd(['MGET', ...ORDEN.map((k) => KEYS[k]), CLAVE_LIVE]);
     const valores = Array.isArray(data?.result) ? data.result : [];
-    return { partes: ORDEN.map((_, i) => leerJson(valores[i])), live: leerJson(valores[ORDEN.length]) };
+    const live = leerJson(valores[ORDEN.length]);
+    return {
+      partes: ORDEN.map((parte, i) => leerJson(valores[i], { lista: parte !== 'config' })),
+      live: live === FALLO ? null : live,
+    };
   } catch (err) {
     console.error('No se pudo leer el catálogo de Redis:', err?.message);
     // Un fallo de lectura es distinto de "no hay nada": si se confundieran,

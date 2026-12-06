@@ -83,6 +83,16 @@ async function codigosDesdeOfertas() {
 // SEGURIDAD: se llama tanto al mostrar el descuento en el checkout como al
 // confirmar el pedido — nunca se confía en un "descuento" que mande el
 // navegador, siempre se recalcula aquí desde el código guardado en Redis.
+// Busca un cupón en los DOS sitios donde viven (ver validatePromo). El live
+// también lo usa: antes solo miraba 'promo:codes' y rechazaba los códigos
+// creados en «Ofertas y descuentos» que el pago sí aceptaba.
+export async function buscarCupon(rawCode) {
+  const code = normalizeCode(rawCode);
+  if (!code) return null;
+  const list = [...(await listPromoCodes()), ...(await codigosDesdeOfertas())];
+  return list.find((p) => p.code === code) || null;
+}
+
 export async function validatePromo(rawCode, total, cartInfo = {}) {
   const code = normalizeCode(rawCode);
   if (!code) return { valid: false, motivo: 'Ingresa un código.' };
@@ -93,8 +103,7 @@ export async function validatePromo(rawCode, total, cartInfo = {}) {
   // "Ofertas y descuentos" con tipo 'codigo' en 'ofertas:todas'. El checkout
   // solo miraba el primero, así que un cupón creado desde Ofertas se repartía
   // y luego era rechazado. Aquí se buscan en los dos.
-  const list = [...(await listPromoCodes()), ...(await codigosDesdeOfertas())];
-  const promo = list.find((p) => p.code === code);
+  const promo = await buscarCupon(code);
   if (!promo) return { valid: false, motivo: 'Ese código no existe.' };
   if (!promo.activo) return { valid: false, motivo: 'Ese código ya no está activo.' };
   if (promo.vence && vencida(promo.vence)) {

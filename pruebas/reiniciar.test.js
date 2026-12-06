@@ -28,12 +28,20 @@ globalThis.fetch = async (url, opts = {}) => {
   let result = null;
   switch (cmd) {
     case 'GET': result = db.get(key) ?? null; break;
-    case 'SET': db.set(key, args[0]); result = 'OK'; break;
+    case 'SET': if (args.includes('NX') && db.has(key)) { result = null; break; } db.set(key, args[0]); result = 'OK'; break;
     case 'DEL': result = db.delete(key) ? 1 : 0; break;
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); result = n; break; }
     case 'EXPIRE': result = 1; break;
     case 'HVALS': result = Object.values(db.get(key) || {}); break;
     case 'LRANGE': result = [...(db.get(key) || [])]; break;
+    case 'LLEN': result = (db.get(key) || []).length; break;
+    case 'RENAMENX':
+      if (!db.has(key)) return { ok: false, status: 400, json: async () => ({ error: 'ERR no such key' }) };
+      if (db.has(args[0])) { result = 0; break; }
+      db.set(args[0], db.get(key));
+      db.delete(key);
+      result = 1;
+      break;
     case 'KEYS': result = [...db.keys()].filter((k) => comoPatron(key).test(k)); break;
     case 'RENAME':
       // Como en Redis: cambiar de nombre algo que no existe es un error.
@@ -260,4 +268,25 @@ test('reiniciar una tienda que ya está en cero no crea copias vacías', async (
   assert.equal(res.codigo, 200);
   assert.equal(res.cuerpo.copia, null);
   assert.deepEqual(res.cuerpo.copias, []);
+});
+
+// Revisión de código, 06/12/2026: con tres copias guardadas, restaurar la MÁS
+// ANTIGUA la borraba al hacer sitio para la copia de «lo que había antes».
+test('con tres copias, restaurar la más antigua la devuelve (no la borra)', async () => {
+  tienda();
+  const ids = [];
+  const reloj = Date;
+  for (let i = 0; i < 3; i++) {
+    globalThis.Date = class extends reloj { constructor(...a) { super(...(a.length ? a : [reloj.UTC(2026, 10, 16, 10, 0, i)])); } };
+    db.set('pedidos', [`{"code":"ED-${i}"}`]);
+    ids.push((await reiniciarYa()).cuerpo.copia.id);
+  }
+  globalThis.Date = reloj;
+  db.set('pedidos', ['{"code":"ED-HOY"}']);
+
+  const res = await llamar('POST', { body: { accion: 'restaurar', id: ids[0] } });
+  assert.equal(res.codigo, 200, JSON.stringify(res.cuerpo));
+  assert.deepEqual(db.get('pedidos'), ['{"code":"ED-0"}'], 'la copia más antigua se perdió al restaurarla');
+  assert.equal(res.cuerpo.copias.length, 3);
+  assert.deepEqual(db.get(`reinicio:${res.cuerpo.apartada}:pedidos`), ['{"code":"ED-HOY"}']);
 });

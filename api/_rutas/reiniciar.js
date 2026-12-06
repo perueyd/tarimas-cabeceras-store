@@ -23,6 +23,7 @@
 //     ley obliga a conservar (2 años los reclamos).
 
 import { hasDB, redisCmd } from '../_store.js';
+import { avisarError } from '../_alertas.js';
 import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
 import { listPromoCodes, savePromoCodes } from '../_promo.js';
@@ -64,7 +65,8 @@ async function leerIndice() {
   }
 }
 
-const largoDeLista = async (clave) => ((await redisCmd(['LRANGE', clave, '0', '-1']))?.result || []).length;
+// LLEN: solo el número. Con LRANGE se descargaban todos los pedidos para contarlos.
+const largoDeLista = async (clave) => Number((await redisCmd(['LLEN', clave]))?.result) || 0;
 
 // Cuánto hay de cada cosa, para que el dueño vea qué va a dejar en cero.
 async function resumen() {
@@ -146,7 +148,10 @@ async function idLibre(ahora) {
 
 // Aparta todo lo de clientes en una copia nueva. Devuelve la copia, o null si
 // no había nada que apartar.
-async function apartar(motivo) {
+//
+// `proteger`: la copia que se está restaurando. Sin esto, con tres copias
+// guardadas, restaurar la más antigua la BORRABA al hacer sitio para la nueva.
+async function apartar(motivo, { proteger } = {}) {
   const antes = await resumen();
   const claves = [...new Set((await Promise.all(SE_REINICIA.map((x) => clavesDe(x.patron)))).flat())];
 
@@ -161,11 +166,13 @@ async function apartar(motivo) {
   if (!guardadas.length) return null;
 
   const copia = { id, fecha: ahora.toISOString(), motivo, claves: guardadas.length, resumen: antes };
-  const indice = [copia, ...(await leerIndice())];
+  const anteriores = await leerIndice();
+  const protegida = anteriores.find((c) => c.id === proteger);
+  const indice = [copia, ...anteriores.filter((c) => c !== protegida)];
   // Las copias que sobran se borran de verdad: son datos personales y no
   // deben quedarse para siempre en un cajón que nadie mira.
   for (const vieja of indice.slice(CUANTAS_COPIAS)) await borrarCopia(vieja.id);
-  await redisCmd(['SET', CLAVE_INDICE, JSON.stringify(indice.slice(0, CUANTAS_COPIAS))]);
+  await redisCmd(['SET', CLAVE_INDICE, JSON.stringify([...indice.slice(0, CUANTAS_COPIAS), ...(protegida ? [protegida] : [])])]);
   return copia;
 }
 
@@ -195,16 +202,24 @@ export default async function handler(req, res) {
     const guardadas = await clavesDe(`${PREFIJO}${id}:*`);
     // Lo que haya AHORA en la tienda tampoco se pierde: se aparta en su
     // propia copia antes de devolver la antigua. Restaurar es intercambiar.
-    const deAhora = await apartar('Lo que había antes de restaurar una copia');
+    const deAhora = await apartar('Lo que había antes de restaurar una copia', { proteger: id });
+    // RENAMENX y no RENAME: si justo entró algo nuevo (un pedido pagado en
+    // ese instante), RENAME lo pisaba sin avisar. Así lo nuevo se queda y esa
+    // parte de la copia sigue guardada para restaurarla después.
+    const sinRestaurar = [];
     for (const guardada of guardadas) {
       const original = guardada.slice(`${PREFIJO}${id}:`.length);
       if (original === SUFIJO_USOS) continue;
-      await redisCmd(['RENAME', guardada, original]);
+      const r = await redisCmd(['RENAMENX', guardada, original]);
+      if (Number(r?.result) !== 1) sinRestaurar.push(original);
     }
     await devolverUsosDeCupones(id);
-    const queda = (await leerIndice()).filter((c) => c.id !== id);
+    const queda = (await leerIndice()).filter((c) => sinRestaurar.length || c.id !== id);
     await redisCmd(['SET', CLAVE_INDICE, JSON.stringify(queda)]);
-    return res.status(200).json({ ok: true, restaurada: id, apartada: deAhora?.id || null, ahora: await resumen(), copias: queda });
+    if (sinRestaurar.length) {
+      await avisarError('restaurar copia', `Mientras se restauraba entraron datos nuevos en: ${sinRestaurar.join(', ')}. Esa parte sigue en la copia ${id}.`).catch(() => {});
+    }
+    return res.status(200).json({ ok: true, restaurada: id, apartada: deAhora?.id || null, sinRestaurar, ahora: await resumen(), copias: queda });
   }
 
   if (req.method === 'POST') {

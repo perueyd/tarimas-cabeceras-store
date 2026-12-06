@@ -254,6 +254,26 @@ export function localRedisCmd(command) {
       delete db[key];
       break;
 
+    // Cuántos elementos tiene una lista (sin descargarlos).
+    case 'LLEN':
+      result = entry?.t === 'l' ? entry.v.length : 0;
+      mutado = false;
+      break;
+
+    // Como RENAME, pero solo si el destino NO existe (devuelve 1 o 0).
+    case 'RENAMENX': {
+      if (!entry) throw new Error('[db local] RENAMENX: no existe la clave ' + key);
+      if (vivo(db, String(args[0]))) {
+        result = 0;
+        mutado = false;
+        break;
+      }
+      db[String(args[0])] = entry;
+      delete db[key];
+      result = 1;
+      break;
+    }
+
     // Cambiar una clave de nombre, con todo lo que tenga dentro. Lo usa el
     // reinicio de la tienda para apartar los datos sin copiarlos. Como en
     // Redis, falla si la clave no existe.
