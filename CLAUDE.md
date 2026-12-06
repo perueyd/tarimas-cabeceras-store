@@ -117,6 +117,18 @@ infracción (Código Tributario, art. 174 num. 1). Por eso:
   ya tienen su boleta. La tienda sigue sin llamar al facturador.
 - Se imprime con `HojaImprimible` (una copia colgada de `<body>`).
 
+## «Mi garantía»: `/garantia` (`src/lib/garantia.js`)
+
+Pedido del dueño, 06/12/2026. Con el código del pedido el cliente ve, por
+producto, el plazo (especificación «Garantía» de la ficha, p. ej. «5 años»),
+desde y hasta cuándo vale y un botón para pedirla por WhatsApp. Usa el MISMO
+seguimiento público (`/api/orders?code=`), sin datos personales.
+
+- Cuenta desde la ENTREGA: `entregadoEn` se anota la primera vez que el dueño
+  marca el pedido «Entregado» (`api/orders.js`) y no se mueve después.
+- Sin plazo en la ficha se muestra la garantía legal, nunca «sin garantía»
+  (Código del Consumidor, art. 20). Pruebas en `pruebas/garantia.test.js`.
+
 ## Los dos asistentes
 
 - **CHAT-ED** (`api/chatbot.js`) — público, para clientes. Conoce el catálogo

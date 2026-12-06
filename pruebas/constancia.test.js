@@ -93,7 +93,7 @@ test('la consulta por código trae lo que necesita la constancia', async () => {
   assert.equal(cuerpo.order.estado, 'Pago por verificar');
   // Tal como viaja por la red (lo que no tiene valor, no viaja).
   assert.deepEqual(JSON.parse(JSON.stringify(cuerpo.order.items)), [
-    { productName: 'MILÁN', qty: 1, unitPrice: 310, sizeId: 'queen', colorId: 'azul', opciones: [] },
+    { productId: 'milan', productName: 'MILÁN', qty: 1, unitPrice: 310, sizeId: 'queen', colorId: 'azul', opciones: [] },
   ]);
 });
 
@@ -106,9 +106,25 @@ test('la consulta por código no trae ningún dato personal', async () => {
     assert.ok(!texto.includes(valor), `la constancia pública deja ver ${campo} del cliente`);
   }
   // Y si mañana se añade un campo al pedido, no sale solo: la lista es cerrada.
+  // entregadoEn (06/12/2026) es la fecha de entrega, para «Mi garantía»: no
+  // identifica a nadie.
   assert.deepEqual(Object.keys(cuerpo.order).sort(), [
-    'adelanto', 'code', 'comprobante', 'entrega', 'estado', 'fecha', 'items', 'metodo', 'monto', 'promoDescuento', 'saldo',
+    'adelanto', 'code', 'comprobante', 'entrega', 'entregadoEn', 'estado', 'fecha', 'items', 'metodo', 'monto', 'promoDescuento', 'saldo',
   ]);
+});
+
+// La garantía empieza el día de la entrega (página /garantia): se anota la
+// primera vez que el dueño marca el pedido como entregado, y no se mueve si
+// después lo vuelve a marcar.
+test('al marcar «Entregado» se anota la fecha de entrega, una sola vez', async () => {
+  const code = await pedidoNuevo();
+  assert.equal((await llamar('GET', { query: { code } })).cuerpo.order.entregadoEn, null);
+  await llamar('PATCH', { body: { code, estado: 'Entregado' }, admin: true });
+  const primera = (await llamar('GET', { query: { code } })).cuerpo.order.entregadoEn;
+  assert.match(primera, /^\d{4}-\d{2}-\d{2}T/);
+  await llamar('PATCH', { body: { code, estado: 'Pagado' }, admin: true });
+  await llamar('PATCH', { body: { code, estado: 'Entregado' }, admin: true });
+  assert.equal((await llamar('GET', { query: { code } })).cuerpo.order.entregadoEn, primera);
 });
 
 // ---------------------------------------------------------------------------
