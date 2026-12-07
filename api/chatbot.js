@@ -75,7 +75,9 @@ export default async function handler(req, res) {
       groq.chat.completions.create({
         messages: [{ role: 'system', content: conocimiento }, ...limpios],
         model: modelo,
-        max_tokens: 512,
+        // 1024 y no 512: el primer modelo (gpt-oss) «piensa» antes de
+        // escribir y con 512 a veces se le acababa el espacio sin contestar.
+        max_tokens: 1024,
         // Bajo a propósito: contesta precios y plazos, donde «creativo» es
         // sinónimo de inventar. Con 0.6 mezclaba las reglas de entrega de
         // cabeceras y tarimas (prueba real del 19/11/2026).
@@ -84,8 +86,11 @@ export default async function handler(req, res) {
       })
     );
 
-    const reply = chatCompletion.choices[0]?.message?.content || '';
-
+    const reply = (chatCompletion.choices[0]?.message?.content || '').trim();
+    // Sin texto no se devuelve un «éxito»: el cliente veía una burbuja vacía.
+    if (!reply) {
+      return res.status(503).json({ error: 'No pude responder esta vez. Pregúntame de nuevo o escríbenos por WhatsApp: +51951278010' });
+    }
     return res.status(200).json({ reply });
   } catch (error) {
     console.error('Chatbot error:', error);
@@ -103,7 +108,7 @@ export default async function handler(req, res) {
     // Llegar aquí con un 404/400 significa que se probaron TODOS los modelos
     // de la lista y Groq los ha retirado todos. Antes bastaba con que cayera
     // uno; ahora esto es de verdad excepcional, y por eso el log lo nombra.
-    if (error.status === 404 || error.status === 400) {
+    if (error.sinModelos) {
       console.error(`Ningún modelo de IA respondió. Probados: ${listaDeModelos().join(', ')}.`);
       return res.status(503).json({
         error: 'El asistente no está disponible ahora. Escríbenos por WhatsApp: +51951278010',

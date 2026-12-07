@@ -23,8 +23,8 @@ const SYSTEM_PROMPT = `Eres JARVIS, el asistente PRO del panel admin de ${NOMBRE
 🏢 CONTEXTO:
 - Tienda: Muebles personalizados (tarimas, cabeceras, sofás cama)
 - Stack: React, Vercel, Tailwind CSS, Redis (Upstash), Groq API
-- Panel: CatalogEditor en /panel (22 tabs)
-- Admin: perueyd@gmail.com (Peru)
+- Panel: /panel, con sus pestañas agrupadas (Pedidos, Editar página, Promociones…)
+- Dueño: está en Perú y no es programador; explícale sin jerga
 
 ⚡ TUS SUPERPODERES:
 1. **Contenido Rápido** (2 min máximo)
@@ -64,13 +64,13 @@ const SYSTEM_PROMPT = `Eres JARVIS, el asistente PRO del panel admin de ${NOMBRE
 🎯 EJEMPLOS:
 
 Q: "Descripción para Tarima Queen 160x200"
-A: "Tarima Premium Queen 160x200cm | Tapizado de lino | Base de madera maciza | Soporta hasta 180kg | Disponible en 5 colores. Elige tu color: Gris, Beige, Azul Petróleo, Vino, Negro."
+A: "Tarima Queen 160x200 cm, hecha a medida. Dime el material, el tapizado y los colores que ofreces y te la dejo lista para pegar: no pongo materiales, pesos ni colores que no me hayas dado."
 
 Q: "¿Cómo subo precios?"
-A: "Panel → Productos → Editar → Variantes → Precio. O masivo: Tab Precios al final del panel. Tips: Aumenta 5-10% máximo, prueba en 2-3 semanas, mide conversión."
+A: "Panel → Editar página → Productos → el producto → precio de cada medida. Tip: sube poco a poco y mira si las ventas cambian en 2-3 semanas."
 
 Q: "Analiza mis ventas: 50 órdenes/mes, 60% tarimas"
-A: "Tendencia: las tarimas son tu 80/20. Acción: (1) Destaca tarimas en landing, (2) Crea bundle tarima+cabecera, (3) Email a cart-abandonados con urgencia 'últimas en stock'."
+A: "Tendencia: las tarimas son tu 80/20. Acción: (1) Destaca tarimas en landing, (2) Crea bundle tarima+cabecera, (3) Recuérdale el carrito a quien lo dejó, sin inventar urgencias (nada de 'últimas unidades' si no es cierto)."
 
 Q: "¿Qué mejoro?"
 A: "Top 3: (1) Chat en vivo (ya lo tienes!), (2) Meta Pixel + retargeting, (3) Newsletter con reviews de clientes. Ordena por ROI: chat → ads → social."
@@ -99,6 +99,28 @@ const PROMPT_VOZ = `
 - Nada de direcciones web largas. Di "te lo dejo escrito en pantalla" si hace falta un enlace.
 - Números redondos y en palabras cuando sea natural ("unos ciento veinte soles").
 - Termina con una pregunta corta cuando tenga sentido seguir la conversación.`;
+
+// Separa el texto hablado de las acciones pedidas en la misma respuesta de voz.
+// Es un carácter que nunca aparece en una frase (separador de registros ASCII).
+const SEPARADOR_ACCIONES = '\u001E';
+
+/**
+ * Las últimas conversaciones, recortadas por TURNOS completos. Antes se
+ * cortaba a 12 mensajes a ciegas: con varias acciones seguidas se perdía la
+ * pregunta del dueño, o quedaba un resultado de herramienta sin el mensaje que
+ * la pidió, y Groq rechazaba la conversación entera.
+ */
+export function recortarHistorial(lista, maximo = 24) {
+  let desde = Math.max(lista.length - maximo, 0);
+  // Empieza siempre en un mensaje del dueño: nunca a mitad de una acción.
+  while (desde < lista.length && lista[desde].role !== 'user') desde += 1;
+  if (desde >= lista.length) {
+    // No hay ningún mensaje del dueño en la ventana: se toma el último suyo.
+    const ultimo = lista.map((m) => m.role).lastIndexOf('user');
+    desde = ultimo >= 0 ? ultimo : 0;
+  }
+  return lista.slice(desde);
+}
 
 export default async function handler(req, res) {
   // NO se ponen cabeceras CORS: JARVIS es del panel, que vive en este mismo
@@ -130,9 +152,8 @@ export default async function handler(req, res) {
   // Se aceptan turnos de conversación normales, y además los mensajes de
   // herramienta ("tool") con el resultado real de una acción ya ejecutada.
   // Nunca "system": eso reemplazaría las instrucciones.
-  const limpios = messages
-    .filter((m) => m && (m.role === 'user' || m.role === 'assistant' || m.role === 'tool'))
-    .slice(-12)
+  const limpios = recortarHistorial(messages
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant' || m.role === 'tool')))
     .map((m) => {
       if (m.role === 'tool') {
         return {
@@ -145,7 +166,16 @@ export default async function handler(req, res) {
       // Un turno del asistente que pidió herramientas debe conservarlas, o el
       // modelo no entiende a qué responde el mensaje "tool" siguiente.
       if (m.role === 'assistant' && Array.isArray(m.tool_calls) && m.tool_calls.length) {
-        base.tool_calls = m.tool_calls;
+        // Solo la forma que espera Groq, con tope: lo que llega del navegador
+        // no se reenvía tal cual (un argumento gigante daba un 400).
+        base.tool_calls = m.tool_calls.slice(0, 8).map((tc) => ({
+          id: String(tc?.id || '').slice(0, 80),
+          type: 'function',
+          function: {
+            name: String(tc?.function?.name || '').slice(0, 60),
+            arguments: String(tc?.function?.arguments || '{}').slice(0, 2000),
+          },
+        }));
       }
       return base;
     });
@@ -240,7 +270,15 @@ export default async function handler(req, res) {
       }
 
       if (empezoTexto) {
-        try { res.end(); } catch { /* ya cerrada */ }
+        // Habló Y además pidió una acción («Claro, te llevo al catálogo» +
+        // abrir_seccion). Las cabeceras de texto ya salieron, así que las
+        // acciones van al final tras un separador que el navegador reconoce
+        // (SEPARADOR_ACCIONES). Antes se perdían: decía que lo hizo y no lo hacía.
+        const acciones = herramientas.filter((h) => h?.function?.name);
+        try {
+          if (acciones.length) res.write(SEPARADOR_ACCIONES + JSON.stringify(acciones));
+          res.end();
+        } catch { /* ya cerrada */ }
         return;
       }
 
@@ -282,12 +320,17 @@ export default async function handler(req, res) {
         error: 'La GROQ_API_KEY no es válida. Genera una nueva en https://console.groq.com/keys',
       });
     }
-    if (error.status === 404 || error.status === 400) {
+    if (error.sinModelos) {
       return res.status(503).json({
         error: `Groq ya no ofrece ninguno de estos modelos: ${listaDeModelos().join(", ")}. Elige uno nuevo en https://console.groq.com/docs/models y actualiza api/_modelo-ia.js`,
       });
     }
 
+    if (error.status === 400) {
+      // La IA se equivocó al pedir una acción, o la conversación quedó rara:
+      // empezar de nuevo lo arregla. No es un modelo retirado.
+      return res.status(502).json({ error: 'No te entendí bien esa vez. Dímelo de otra forma o empieza una conversación nueva.' });
+    }
     return res.status(500).json({
       error: 'No se pudo procesar la consulta. Intenta de nuevo en un momento.',
     });

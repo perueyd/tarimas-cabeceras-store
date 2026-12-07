@@ -25,12 +25,17 @@ export const PESTANAS = {
   analytics: 'Analíticas de ofertas y cupones',
   historial: 'Historial de códigos',
   editar: 'Editor de la página (productos, precios, textos, diseño)',
+  impuestos: 'Impuestos y margen: cuánto de lo cobrado es IGV y cuánto queda',
+  visitas: 'Visitas: cuánta gente entra a la tienda y de dónde viene',
+  errores: 'Errores: lo que falló en la tienda',
 };
 
 // Sub-pestañas dentro del editor (✏️ Editar página).
 export const SUBPESTANAS = {
   branding: 'Marca: logo, nombre y colores',
   productos: 'Productos: crear, editar precios y fotos',
+  stock: 'Stock: productos que ya están hechos y se entregan al momento',
+  respaldos: 'Copias de seguridad del catálogo',
   categorias: 'Categorías de la tienda',
   servicios: 'Servicios: planes, precios y textos de la página de servicios',
   portafolio: 'Portafolio: proyectos realizados y sus fotos',

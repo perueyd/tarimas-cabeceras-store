@@ -131,14 +131,17 @@ export default function ChatbotTab({ catalog, api, flash }) {
       <section>
         <h3 className="text-lg font-semibold">Cosas que debe saber o repetir</h3>
         <p className="mt-1 text-sm text-neutral-500">
-          Avisos, promociones del momento, formas de pago, zonas de reparto... Una línea por idea.
+          Avisos, zonas de reparto, lo que no vendes... Una línea por idea. Los precios (con sus
+          rebajas), las formas de pago y los plazos de entrega el bot ya los lee solos de las pestañas
+          Productos, Pagos y Entrega: cámbialos allí, no aquí (si los repites aquí y luego cambian,
+          el bot diría dos cosas distintas).
         </p>
         <textarea
           value={extra}
           onChange={(e) => setExtra(e.target.value)}
           rows={6}
           maxLength={2000}
-          placeholder={'Ej.\n- Solo repartimos en Lima Metropolitana y Callao.\n- Si preguntan por provincia, deriva a WhatsApp.\n- Esta semana hay 10% en cabeceras.'}
+          placeholder={'Ej.\n- Solo repartimos en Lima Metropolitana y Callao.\n- Si preguntan por provincia, deriva a WhatsApp.'}
           className="mt-3 w-full resize-y rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-ink"
         />
         <p className="mt-1 text-xs text-neutral-400">{extra.length} / 2000</p>

@@ -371,11 +371,23 @@ export default function JarvisVoice({ adminKey, onNavegar }) {
     const decoder = new TextDecoder();
     let completo = '';
     let pendiente = '';
+    // Tras SEPARADOR (\u001E) llegan las acciones que pidió además de hablar
+    // (api/jarvis.js). Antes se perdían: decía «te llevo» y no te llevaba.
+    let acciones = null;
 
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      const trozo = decoder.decode(value, { stream: true });
+      let trozo = decoder.decode(value, { stream: true });
+      if (acciones !== null) {
+        acciones += trozo;
+        continue;
+      }
+      const corte = trozo.indexOf('\u001E');
+      if (corte >= 0) {
+        acciones = trozo.slice(corte + 1);
+        trozo = trozo.slice(0, corte);
+      }
       completo += trozo;
       pendiente += trozo;
 
@@ -392,6 +404,12 @@ export default function JarvisVoice({ adminKey, onNavegar }) {
     }
 
     if (pendiente.trim()) encolar(pendiente);
+    if (acciones) {
+      try {
+        const llamadas = JSON.parse(acciones);
+        if (Array.isArray(llamadas)) for (const ll of llamadas) await ejecutarHerramienta(ll);
+      } catch { /* sin acciones legibles: queda lo hablado */ }
+    }
     if (!completo.trim()) {
       setMessages((prev) => prev.filter((_, i) => i !== idx));
       throw new Error('El asistente no devolvió respuesta.');

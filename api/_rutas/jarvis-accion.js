@@ -11,8 +11,9 @@ import { getCatalog } from '../_catalog.js';
 import { checkAdminAuth } from '../_auth.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
 import { s } from '../_pricing.js';
-
-const esVenta = (o) => o.estado === 'Pagado' || o.estado === 'Entregado';
+// La MISMA regla que el panel: sin los pagos de PRUEBA de Culqi. Con su propia
+// copia, JARVIS daba un total de ventas distinto del que se ve en el Resumen.
+import { esVenta } from '../../src/lib/pedidos.js';
 
 // "Juan Pérez Gómez" -> "Juan P." — suficiente para identificar el pedido sin
 // mandar el nombre completo del cliente fuera del país.
@@ -97,13 +98,18 @@ export default async function handler(req, res) {
 
     if (accion === 'buscar_pedido') {
       const q = s(args?.busqueda, 60).toLowerCase().trim();
+      // Vacío coincidía con TODO y JARVIS describía pedidos de cualquiera.
+      if (!q) return res.status(200).json({ resultado: { encontrados: [], aviso: 'Dime un código, nombre o teléfono para buscar.' } });
+      // Los teléfonos se comparan solo por sus números: «987 654 321» y
+      // «+51 987654321» son el mismo que «987654321».
+      const digitos = q.replace(/\D/g, '');
       const pedidos = (await listOrders()) || [];
       const encontrados = pedidos
         .filter(
           (o) =>
             (o.code || '').toLowerCase().includes(q) ||
             (o.nombre || '').toLowerCase().includes(q) ||
-            (o.telefono || '').includes(q)
+            (digitos.length >= 6 && String(o.telefono || '').replace(/\D/g, '').includes(digitos))
         )
         .slice(0, 5)
         // Solo lo necesario para responder: no se mandan al modelo la dirección
