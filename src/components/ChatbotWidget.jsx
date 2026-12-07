@@ -29,7 +29,10 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
       // Se envía el historial MÁS la pregunta recién escrita. Antes solo se
       // mandaba el historial del estado, que todavía no la incluía, así que el
       // bot nunca llegaba a leer lo que preguntaba el cliente.
+      // Los avisos de error («⚠️ No pudimos responder…») no se mandan: el
+      // modelo los leía como respuestas suyas y los repetía.
       const historial = messages
+        .filter((m) => !m.esError)
         .slice(-8)
         .map((m) => ({ role: m.role, content: m.content }));
 
@@ -52,7 +55,7 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
       console.error('Error:', error);
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: `⚠️ ${error.message}` },
+        { role: 'assistant', content: `⚠️ ${error.message}`, esError: true },
       ]);
     }
 
@@ -109,7 +112,7 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-xs px-4 py-2 rounded-lg text-sm ${
+              className={`max-w-xs px-4 py-2 rounded-lg text-sm whitespace-pre-wrap break-words ${
                 msg.role === 'user'
                   ? 'bg-blue-600 text-white rounded-br-none'
                   : 'bg-white text-gray-800 rounded-bl-none border border-gray-200'

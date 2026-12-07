@@ -16,6 +16,7 @@ import { cobroDePlan, planesVisibles } from '../src/lib/servicios.js';
 import { plazosPorCategoria, reglaParaElAsistente, reglasDeEntrega, TIPO_STOCK } from '../src/lib/entrega.js';
 import { metodosActivos } from '../src/lib/metodosPago.js';
 import { correoCorporativo } from '../src/lib/contacto.js';
+import { getEffectivePrice } from '../src/lib/pricing.js';
 
 // «¿Cuánto demora la entrega?», «¿En cuánto tiempo llega?»… (no «¿Cuánto cuesta el envío?»).
 const PREGUNTA_DE_PLAZO = /demora|tarda|cu[aá]nto tiempo|cu[aá]ndo (llega|entregan)|plazo/i;
@@ -80,61 +81,58 @@ REGLAS QUE SIEMPRE CUMPLES:
 - Si das un precio, da EL DE LA MEDIDA QUE TE PIDEN. La lista de abajo trae el precio de cada medida, no uses un rango si te preguntan por una en concreto.
 - El número de WhatsApp se escribe EXACTAMENTE como aparece abajo, sin cambiarle los espacios ni agrupar los dígitos de otra forma.`;
 
-// Precio REAL de venta de un tamaño: el mismo que ve el cliente en la ficha.
+// Precio REAL de venta de cada medida: getEffectivePrice, la MISMA función
+// que usan la ficha y el cobro. Antes el bot leía sizePricing a secas (el
+// precio SIN rebajar) y luego tuvo su propia copia del cálculo; una copia se
+// puede desviar del cobro sin que nadie lo note, y a un cliente se le puede
+// exigir el precio que le prometieron.
 //
-// Antes el bot leía sizePricing directamente, que es el precio SIN rebajar.
-// Si un producto tenía precio de oferta, el bot cotizaba el original: decía
-// S/ 1200 cuando la web cobraba S/ 890. Un cliente que pregunta y recibe un
-// precio más alto del real, simplemente no compra.
-function precioReal(producto, sizeId) {
-  const original = producto?.sizePricing?.[sizeId];
-  if (original == null) return null;
-
-  // 1) Precio de oferta propio de ese tamaño, si es válido.
-  const oferta = Number(producto?.offerPricing?.[sizeId]);
-  if (Number.isFinite(oferta) && oferta > 0 && oferta < original) {
-    return { final: Math.round(oferta * 100) / 100, rebajado: true };
-  }
-
-  // 2) Porcentaje de descuento general del producto.
-  const pct = Math.min(Math.max(Number(producto?.discountPercent) || 0, 0), 100);
-  if (pct > 0) {
-    return { final: Math.round(original * (1 - pct / 100) * 100) / 100, rebajado: true };
-  }
-
-  return { final: original, rebajado: false };
-}
-
-function resumirProductos(products, sizes) {
-  const activos = products.filter((p) => !p.oculto);
+// Los recargos de las opciones (patas, tela antifluido…) también van: sin
+// ellos el bot cotizaba el precio pelado y el pago salía más caro.
+export function resumirProductos(products, sizes, categories = []) {
+  const activos = products.filter((p) => !p.oculto && !p.esServicio);
   if (!activos.length) return 'Todavía no hay productos publicados.';
 
   // El nombre bonito de cada medida ("Queen"), no su id interno ("queen").
   const etiqueta = new Map(sizes.map((s) => [s.id, s.label || s.id]));
+  // Y el de cada categoría: antes salía el id en mayúsculas ("CABECERAS-TAP").
+  const nombreCat = new Map(categories.map((c) => [c.id, c.label || c.name || c.id]));
 
-  const porCategoria = {};
+  const porCategoria = new Map();
   for (const p of activos) {
     const calculados = Object.keys(p.sizePricing || {})
-      .map((sizeId) => ({ sizeId, ...(precioReal(p, sizeId) || {}) }))
+      .map((sizeId) => ({ sizeId, ...(getEffectivePrice(p, sizeId) || {}) }))
       .filter((x) => x.final > 0);
 
-    // Antes aquí se armaba un RANGO ("S/ 220 a S/ 410") y era lo único que el
-    // bot llegaba a saber. Por eso, cuando un cliente preguntaba "¿cuánto
-    // cuesta la MILÁN en queen?", el bot no podía responder: le daba el rango
-    // entero y lo mandaba a WhatsApp. Tenía el dato delante y no lo recibía.
+    // Precio de CADA medida, no un rango: con un rango el bot no podía
+    // responder «¿cuánto cuesta la MILÁN en queen?» y mandaba a WhatsApp.
     let precios = 'precio a consultar';
     if (calculados.length) {
       precios = calculados
-        .map((x) => `${etiqueta.get(x.sizeId) || x.sizeId} S/ ${x.final}${x.rebajado ? ' (rebajado)' : ''}`)
+        .map((x) => `${etiqueta.get(x.sizeId) || x.sizeId} S/ ${x.final}${x.final < x.original ? ' (rebajado)' : ''}`)
         .join(' · ');
     }
 
-    const linea = `- ${p.name}: ${precios}`;
-    (porCategoria[p.category] ||= []).push(linea);
+    const recargos = (Array.isArray(p.opciones) ? p.opciones : [])
+      .map((g) => {
+        const valores = (g.valores || [])
+          .map((v) => {
+            const extra = Math.max(Number(v.precioExtra) || 0, 0);
+            return extra > 0 ? `${v.label} +S/ ${extra}` : v.label;
+          })
+          .filter(Boolean);
+        return valores.length ? `${g.label}: ${valores.join(', ')}` : '';
+      })
+      .filter(Boolean);
+    const opciones = recargos.length ? ` | Opciones (se suman al precio): ${recargos.join('; ')}` : '';
+
+    const titulo = nombreCat.get(p.category) || p.category || 'Otros';
+    if (!porCategoria.has(titulo)) porCategoria.set(titulo, []);
+    porCategoria.get(titulo).push(`- ${p.name}: ${precios}${opciones}`);
   }
 
-  return Object.entries(porCategoria)
-    .map(([cat, lineas]) => `${cat.toUpperCase()}:\n${lineas.join('\n')}`)
+  return [...porCategoria]
+    .map(([cat, lineas]) => `${String(cat).toUpperCase()}:\n${lineas.join('\n')}`)
     .join('\n\n');
 }
 
@@ -210,7 +208,7 @@ ${correoVentas ? `Ventas corporativas (empresas, compras por volumen, con factur
 Categorías: ${cats || 'sin categorías'}
 
 PRODUCTOS Y PRECIOS:
-${resumirProductos(products, sizes)}
+${resumirProductos(products, sizes, categories)}
 
 TAMAÑOS DISPONIBLES: ${tamanos || 'consultar'}
 

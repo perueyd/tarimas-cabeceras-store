@@ -23,7 +23,7 @@ export default function CatalogEditor({ adminKey, irA }) {
   const catalog = useCatalog();
   const [sub, setSub] = useState('productos');
   // JARVIS puede pedir abrir una sub-pestaña concreta desde el panel.
-  useEffect(() => { if (irA) setSub(irA); }, [irA]);
+  useEffect(() => { if (irA?.id) setSub(irA.id); }, [irA]);
   // Sube cada vez que se guarda algo: la vista previa lo usa para refrescarse.
   const [guardadoToken, setGuardadoToken] = useState(0);
   const [verPrevia, setVerPrevia] = useState(false);

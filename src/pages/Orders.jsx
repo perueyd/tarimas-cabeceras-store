@@ -82,7 +82,10 @@ export default function Orders() {
   function abrirSeccion(seccion, subseccion) {
     if (!SECCIONES_VALIDAS.has(seccion)) return false;
     setTab(seccion);
-    if (seccion === 'editar' && subseccion) setSubEditor(subseccion);
+    // Un objeto nuevo cada vez: si JARVIS pide dos veces la misma
+    // sub-pestaña (porque el dueño se movió entre medias), React vuelve a
+    // avisar al editor; con el texto a secas no cambiaba nada y no iba.
+    if (seccion === 'editar' && subseccion) setSubEditor({ id: subseccion });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return true;
   }

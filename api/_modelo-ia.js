@@ -38,12 +38,18 @@ function ordenados() {
   return [ultimoBueno, ...lista.filter((m) => m !== ultimoBueno)];
 }
 
-// Un 404 o un 400 de Groq casi siempre significa "ese modelo ya no existe".
+// Un 404 de Groq significa "ese modelo ya no existe". Un 400 SOLO si el error
+// habla del modelo (retirado, no existe): Groq también responde 400 cuando el
+// modelo escribió mal una herramienta (tool_use_failed) o el historial no
+// cuadra, y tomarlo por «modelo muerto» pasaba al modelo pequeño para siempre
+// y le decía al dueño que cambiara la lista sin que nada estuviera retirado.
 // Cualquier otro error (sin clave, demasiadas peticiones, caída de Groq) NO se
-// arregla cambiando de modelo, así que se deja subir tal cual: probar los tres
-// solo serviría para tardar el triple en dar el mismo error.
-function esModeloMuerto(err) {
-  return err?.status === 404 || err?.status === 400;
+// arregla cambiando de modelo, así que se deja subir tal cual.
+export function esModeloMuerto(err) {
+  if (err?.status === 404) return true;
+  if (err?.status !== 400) return false;
+  const texto = `${err?.message || ''} ${JSON.stringify(err?.error || '')}`;
+  return /model_not_found|model_decommissioned|decommission|model.{0,40}(does not exist|not found|not supported)/i.test(texto);
 }
 
 /**
