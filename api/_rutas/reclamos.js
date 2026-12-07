@@ -1,4 +1,5 @@
 import { hasDB, redisCmd, reemplazarEnLista } from '../_store.js';
+import { avisarError } from '../_alertas.js';
 import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
@@ -21,7 +22,9 @@ const TIPOS_RECLAMO = ['Reclamo', 'Queja'];
 const TIPOS_BIEN = ['Producto', 'Servicio'];
 
 async function nextFolio() {
-  const year = new Date().getFullYear();
+  // El año de LIMA: Vercel corre en UTC y desde las 7 p. m. del 31 de
+  // diciembre el folio salía con el año siguiente.
+  const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'America/Lima', year: 'numeric' }).format(new Date()));
   if (hasDB) {
     try {
       const data = await redisCmd(['INCR', `reclamos:contador:${year}`]);
@@ -78,6 +81,11 @@ export default async function handler(req, res) {
         await redisCmd(['LPUSH', 'reclamos', JSON.stringify(reclamo)]);
       } catch {
         console.log('RECLAMO (error Redis, respaldo en logs):', JSON.stringify(reclamo));
+        // Antes se le daba el folio como si estuviera registrado y nadie se
+        // enteraba: el plazo legal corría sin que el dueño viera el reclamo.
+        // El aviso lleva solo el folio (nada personal); el texto está en los registros.
+        await avisarError('libro de reclamaciones', `No se guardó el reclamo ${reclamo.folio}: está en los registros de Vercel.`).catch(() => {});
+        return res.status(503).json({ error: 'No pudimos registrar tu reclamo en este momento. Inténtalo de nuevo en unos minutos.' });
       }
     } else {
       console.log('RECLAMO (BD no configurada):', JSON.stringify(reclamo));
@@ -90,12 +98,15 @@ export default async function handler(req, res) {
     const auth = await checkAdminAuth(req);
     if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
     if (!hasDB) return res.status(200).json({ reclamos: [] });
-    const data = await redisCmd(['LRANGE', 'reclamos', '0', '499']);
+    // Todos (la ley obliga a conservarlos y responderlos), del más nuevo al más
+    // antiguo: responder uno lo mueve al principio de la lista de Redis.
+    const data = await redisCmd(['LRANGE', 'reclamos', '0', '-1']);
     const reclamos = (data.result || [])
       .map((r) => {
         try { return JSON.parse(r); } catch { return null; }
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
     return res.status(200).json({ reclamos });
   }
 
@@ -107,21 +118,25 @@ export default async function handler(req, res) {
     const respuesta = s(req.body?.respuesta, 2000).trim();
     if (!folio || !respuesta) return res.status(400).json({ error: 'Falta el folio o la respuesta.' });
 
-    const data = await redisCmd(['LRANGE', 'reclamos', '0', '499']);
+    const data = await redisCmd(['LRANGE', 'reclamos', '0', '-1']);
     const list = data.result || [];
     for (let i = 0; i < list.length; i++) {
-      try {
-        const r = JSON.parse(list[i]);
-        if (r.folio === folio) {
-          r.respuesta = respuesta;
-          r.estado = 'Respondido';
-          r.fechaRespuesta = new Date().toISOString();
-          // Por VALOR, no por posición: perder un asiento del Libro de
-          // Reclamaciones incumple la Ley 29571.
-          await reemplazarEnLista('reclamos', list[i], JSON.stringify(r));
-          return res.status(200).json({ ok: true, reclamo: r });
-        }
-      } catch { /* sigue buscando */ }
+      let r;
+      try { r = JSON.parse(list[i]); } catch { continue; }
+      if (r.folio !== folio) continue;
+      // Una respuesta ya dada es parte del registro legal: no se reescribe
+      // (ni su texto ni su fecha). Antes un segundo envío la pisaba.
+      if (r.estado === 'Respondido') {
+        return res.status(409).json({ error: 'Este reclamo ya tiene respuesta registrada y no se puede cambiar.', reclamo: r });
+      }
+      r.respuesta = respuesta;
+      r.estado = 'Respondido';
+      r.fechaRespuesta = new Date().toISOString();
+      // Por VALOR, no por posición: perder un asiento del Libro de
+      // Reclamaciones incumple la Ley 29571. Sin try: si Redis falla, que se
+      // vea el error y no un «reclamo no encontrado».
+      await reemplazarEnLista('reclamos', list[i], JSON.stringify(r));
+      return res.status(200).json({ ok: true, reclamo: r });
     }
     return res.status(404).json({ error: 'Reclamo no encontrado.' });
   }

@@ -248,6 +248,14 @@ export async function sumarUso(code, n = 1) {
   } catch { /* no se bloquea un pago por no poder contar un uso */ }
 }
 
+// Borra el contador de usos de un código (al borrarlo o crearlo de nuevo).
+export async function olvidarUsos(code) {
+  if (!hasDB || !code) return;
+  try {
+    await redisCmd(['HDEL', KEY_USOS, normalizeCode(code)]);
+  } catch { /* el contador viejo solo haría que el cupón se agote antes */ }
+}
+
 // Ayudante para los dos sitios que cobran (create-charge y orders): guarda
 // qué se reservó y garantiza que se devuelve COMO MUCHO una vez, aunque el
 // código llame a liberar() desde varios caminos de error.
@@ -272,15 +280,17 @@ export function reservaDeCupon() {
   };
 }
 
-export async function registerPromoUsage(code) {
+// `n = -1` devuelve un uso (pedido manual cancelado sin pagar).
+export async function registerPromoUsage(code, n = 1) {
   const buscado = normalizeCode(code);
+  const sumar = (usados) => Math.max((usados || 0) + n, 0);
 
   // La lista se sigue actualizando para que el panel muestre el número, pero
   // ya no es lo que decide si el cupón se agotó.
   const list = await listPromoCodes();
   const idx = list.findIndex((p) => p.code === buscado);
   if (idx !== -1) {
-    list[idx] = { ...list[idx], usados: (list[idx].usados || 0) + 1 };
+    list[idx] = { ...list[idx], usados: sumar(list[idx].usados) };
     await savePromoCodes(list);
     return;
   }
@@ -298,7 +308,7 @@ export async function registerPromoUsage(code) {
       (o) => o.tipo === 'codigo' && normalizeCode(o.codigo || o.code) === buscado
     );
     if (i === -1) return;
-    ofertas[i] = { ...ofertas[i], usados: (ofertas[i].usados || 0) + 1 };
+    ofertas[i] = { ...ofertas[i], usados: sumar(ofertas[i].usados) };
     await redisCmd(['SET', 'ofertas:todas', JSON.stringify(ofertas)]);
   } catch { /* no se bloquea la compra por no poder contar un uso */ }
 }

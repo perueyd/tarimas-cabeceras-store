@@ -24,6 +24,7 @@ globalThis.fetch = async (url, opts = {}) => {
     case 'GET': result = db.get(key) ?? null; break;
     case 'MGET': result = [key, ...args].map((k) => db.get(k) ?? null); break;
     case 'SET': if (args.includes('NX') && db.has(key)) { result = null; break; } db.set(key, args[0]); result = 'OK'; break;
+    case 'DEL': result = db.delete(key) ? 1 : 0; break;
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); result = n; break; }
     case 'EXPIRE': result = 1; break;
     case 'HGET': result = db.get(key)?.[args[0]] ?? null; break;

@@ -31,10 +31,11 @@ function CampoReferencia({ o, onUpdate }) {
     setValor(o.referencia || '');
   }, [o.referencia]);
 
-  function guardar() {
+  async function guardar() {
     const limpio = valor.trim();
     if (limpio === (o.referencia || '')) return;
-    onUpdate(o, { referencia: limpio });
+    // El ✓ solo si de verdad se guardó: antes salía aunque no hubiera conexión.
+    if (!(await onUpdate(o, { referencia: limpio }))) return;
     setGuardado(true);
     setTimeout(() => setGuardado(false), 1500);
   }
@@ -315,7 +316,11 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
                 <option>Yape</option>
                 <option>Plin</option>
                 <option>Transferencia bancaria</option>
+                <option>Contra entrega</option>
                 <option>Tarjeta/Yape (Culqi)</option>
+                {/* El que tenga el pedido, aunque no esté en la lista (p. ej. PagoEfectivo):
+                    si no, el selector enseñaba «Yape» y el dueño cobraba como si lo fuera. */}
+                {!['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Tarjeta/Yape (Culqi)', 'Yape/Plin'].includes(o.metodo) && <option>{o.metodo}</option>}
                 {/* Solo para pedidos antiguos, de cuando Yape y Plin iban juntos. */}
                 {o.metodo === 'Yape/Plin' && <option>Yape/Plin</option>}
               </select>

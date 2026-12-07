@@ -165,6 +165,24 @@ export async function reemplazarEnLista(clave, valorViejo, valorNuevo) {
 // Devuelve el pedido actualizado, o null si no existe.
 export async function actualizarPedido(code, cambiar) {
   if (!hasDB || !code) return null;
+  // Un cambio a la vez por pedido. Dos cambios casi juntos (escribir la
+  // referencia y cambiar el estado) leían la misma versión y dejaban DOS
+  // copias del pedido: una con cada cambio, y el panel enseñaba cualquiera.
+  const candado = `candado:pedido:${code}`;
+  let tengo = false;
+  for (let i = 0; i < 25 && !tengo; i++) {
+    tengo = await apartarUnaVez(candado, '1', 15);
+    if (!tengo) await new Promise((r) => setTimeout(r, 200));
+  }
+  if (!tengo) throw new Error('El pedido se está guardando en otro sitio. Intenta de nuevo en unos segundos.');
+  try {
+    return await actualizarSinCandado(code, cambiar);
+  } finally {
+    await redisCmd(['DEL', candado]).catch(() => {});
+  }
+}
+
+async function actualizarSinCandado(code, cambiar) {
   // La lista entera: con un tope, los pedidos antiguos no se podían marcar
   // «Entregado» (y su garantía no empezaba a contar).
   const data = await redisCmd(['LRANGE', 'pedidos', '0', '-1']);
@@ -185,11 +203,13 @@ export async function deleteOrder(code) {
   if (!hasDB) return false;
   const data = await redisCmd(['LRANGE', 'pedidos', '0', '-1']);
   const list = data.result || [];
-  const raw = list.find((x) => {
+  // TODAS las copias con ese código (si un fallo dejó dos, borrar una sola
+  // hacía que el pedido «borrado» volviera a aparecer).
+  const copias = [...new Set(list.filter((x) => {
     try { return JSON.parse(x).code === code; } catch { return false; }
-  });
-  if (!raw) return false;
-  await redisCmd(['LREM', 'pedidos', '0', raw]);
+  }))];
+  if (!copias.length) return false;
+  for (const raw of copias) await redisCmd(['LREM', 'pedidos', '0', raw]);
   // Fuera también del índice: si no, el seguimiento seguiría encontrando un
   // pedido que el dueño ya borró del panel.
   try { await redisCmd(['HDEL', IDX, code]); } catch { /* el índice es auxiliar */ }

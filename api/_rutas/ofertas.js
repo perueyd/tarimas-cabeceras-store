@@ -3,6 +3,7 @@ import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
 import { listarTodasNormalizadas } from '../_ofertas-auto.js';
+import { olvidarUsos } from '../_promo.js';
 
 const KEY = 'ofertas:todas';
 
@@ -34,7 +35,8 @@ export default async function handler(req, res) {
     if (await rateLimitRequest(`ofertas-get:${clientIp(req)}`, 120, 3600)) {
       return res.status(429).json({ error: 'Demasiadas consultas seguidas.' });
     }
-    const esAdmin = (await checkAdminAuth(req)).ok;
+    // Sin cabecera no se mira nada: cada visita al pago gastaba un comando de Upstash.
+    const esAdmin = req.headers?.authorization ? (await checkAdminAuth(req)).ok : false;
     if (esAdmin) {
       // El panel edita solo su propia lista; no debe ver mezclada la otra.
       return res.status(200).json({ ofertas: await listarOfertas() });
@@ -81,7 +83,6 @@ export default async function handler(req, res) {
     if (body.valor !== undefined) oferta.valor = Number(body.valor) || 0;
     if (body.tipoDesc) oferta.tipoDesc = body.tipoDesc;
     if (body.vence) oferta.vence = body.vence;
-    if (body.usados !== undefined) oferta.usados = Number(body.usados) || 0;
 
     // Campos específicos por tipo
     if (tipo === 'codigo') {
@@ -102,8 +103,15 @@ export default async function handler(req, res) {
 
     const list = await listarOfertas();
     const idx = list.findIndex((o) => o.id === oferta.id);
+    // Los usos los cuenta el servidor al vender: se conserva el guardado. El
+    // número que traía el navegador era viejo y, al corregir una letra, los
+    // usos volvían atrás.
+    oferta.usados = idx >= 0 ? list[idx].usados || 0 : 0;
     if (idx >= 0) list[idx] = oferta;
-    else list.push(oferta);
+    else {
+      if (oferta.codigo) await olvidarUsos(oferta.codigo);
+      list.push(oferta);
+    }
 
     await guardarOfertas(list);
     return res.status(200).json({ ok: true, ofertas: list });
@@ -112,8 +120,11 @@ export default async function handler(req, res) {
   if (req.method === 'DELETE') {
     const id = s(req.query.id, 50);
     if (!id) return res.status(400).json({ error: 'Falta el ID.' });
-    const list = (await listarOfertas()).filter((o) => o.id !== id);
+    const todas = await listarOfertas();
+    const borrada = todas.find((o) => o.id === id);
+    const list = todas.filter((o) => o.id !== id);
     await guardarOfertas(list);
+    if (borrada?.codigo) await olvidarUsos(borrada.codigo);
     return res.status(200).json({ ok: true, ofertas: list });
   }
 

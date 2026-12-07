@@ -1,4 +1,4 @@
-import { isValidTipo, listPromoCodes, savePromoCodes, validatePromo, listDescuentosAutomaticos } from '../_promo.js';
+import { isValidTipo, listPromoCodes, savePromoCodes, validatePromo, listDescuentosAutomaticos, usosDe, olvidarUsos } from '../_promo.js';
 import { hasDB } from '../_store.js';
 import { s } from '../_pricing.js';
 import { checkAdminAuth } from '../_auth.js';
@@ -30,7 +30,11 @@ export default async function handler(req, res) {
   if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
   if (req.method === 'GET') {
-    const codes = await listPromoCodes();
+    // Los usos que de verdad cuentan: el contador atómico manda. Si no, el
+    // panel decía «0 usados · Activo» con un cupón que el pago ya rechazaba.
+    const codes = await Promise.all(
+      (await listPromoCodes()).map(async (p) => ({ ...p, usados: Math.max(await usosDe(p.code), p.usados || 0) }))
+    );
     const descuentosAuto = await listDescuentosAutomaticos();
     return res.status(200).json({ codes, descuentosAuto });
   }
@@ -76,7 +80,12 @@ export default async function handler(req, res) {
       creado: idx >= 0 ? list[idx].creado : new Date().toISOString(),
     };
     if (idx >= 0) list[idx] = registro;
-    else list.push(registro);
+    else {
+      // Un cupón NUEVO empieza en cero, aunque antes existiera otro con el
+      // mismo nombre (si no, heredaba sus usos y nacía casi agotado).
+      await olvidarUsos(code);
+      list.push(registro);
+    }
 
     await savePromoCodes(list);
     return res.status(200).json({ ok: true, codes: list });
@@ -87,6 +96,7 @@ export default async function handler(req, res) {
     if (!code) return res.status(400).json({ error: 'Falta el código.' });
     const list = (await listPromoCodes()).filter((p) => p.code !== code);
     await savePromoCodes(list);
+    await olvidarUsos(code);
     return res.status(200).json({ ok: true, codes: list });
   }
 
