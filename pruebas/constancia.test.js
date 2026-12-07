@@ -32,6 +32,7 @@ globalThis.fetch = async (url, opts = {}) => {
     case 'GET': result = db.get(key) ?? null; break;
     case 'MGET': result = [key, ...args].map((k) => db.get(k) ?? null); break;
     case 'SET': if (args.includes('NX') && db.has(key)) { result = null; break; } db.set(key, args[0]); result = 'OK'; break;
+    case 'DEL': result = db.delete(key) ? 1 : 0; break;
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); result = n; break; }
     case 'EXPIRE': result = 1; break;
     case 'HGET': result = db.get(key)?.[args[0]] ?? null; break;
@@ -169,4 +170,48 @@ test('el documento pinta siempre la leyenda y no inventa serie ni correlativo', 
   // Su único número es el código del pedido: una serie propia (B001-…) la
   // haría pasar por boleta.
   assert.ok(!/serie|correlativo/i.test(fuente.replace(/\/\/.*$/gm, '')), 'la constancia lleva una numeración propia');
+});
+
+// ---------------------------------------------------------------------------
+// Revisión de código del panel, 07/12/2026
+// ---------------------------------------------------------------------------
+// Escribir la referencia y cambiar el estado casi a la vez leía la misma
+// versión del pedido dos veces: quedaban DOS copias, cada una con un cambio.
+test('dos cambios casi juntos en un pedido: una sola copia con los dos', async () => {
+  const code = await pedidoNuevo();
+  await Promise.all([
+    llamar('PATCH', { body: { code, referencia: 'OP-123' }, admin: true }),
+    llamar('PATCH', { body: { code, estado: 'Pagado' }, admin: true }),
+  ]);
+  const copias = (db.get('pedidos') || []).map((x) => JSON.parse(x)).filter((o) => o.code === code);
+  assert.equal(copias.length, 1);
+  assert.equal(copias[0].referencia, 'OP-123');
+  assert.equal(copias[0].estado, 'Pagado');
+});
+
+// Una respuesta del Libro de Reclamaciones es registro legal: un segundo
+// envío pisaba el texto y la fecha de la primera.
+test('Libro de Reclamaciones: una respuesta ya dada no se reescribe', async () => {
+  const { default: reclamos } = await import('../api/_rutas/reclamos.js');
+  db.set('reclamos', [JSON.stringify({ folio: 'RC-2026-0001', fecha: '2026-12-01T10:00:00Z', estado: 'Pendiente', respuesta: '' })]);
+  const pedir = async (respuesta) => {
+    const res = { codigo: 0, cuerpo: null, status(c) { this.codigo = c; return this; }, json(x) { this.cuerpo = x; return this; } };
+    ip += 1;
+    await reclamos({ method: 'PATCH', query: {}, body: { folio: 'RC-2026-0001', respuesta }, headers: { 'x-real-ip': `10.9.0.${ip}`, authorization: 'Bearer clave-de-prueba' }, socket: {} }, res);
+    return res;
+  };
+  assert.equal((await pedir('Le cambiamos la tarima el lunes.')).codigo, 200);
+  assert.equal((await pedir('Otro texto')).codigo, 409);
+  const guardado = JSON.parse(db.get('reclamos')[0]);
+  assert.equal(guardado.respuesta, 'Le cambiamos la tarima el lunes.');
+});
+
+// Lo que escribe el cliente (nombre, dirección) iba tal cual a la hoja: Excel
+// ejecutaba «=HYPERLINK(…)» como fórmula al abrirla.
+test('hoja de pedidos: lo que parece una fórmula se guarda como texto', async () => {
+  const { celdaCsv } = await import('../src/pages/panel/descargas.js');
+  assert.equal(celdaCsv('=HYPERLINK("http://x")'), `"'=HYPERLINK(""http://x"")"`);
+  assert.equal(celdaCsv('+51987654321'), `"'+51987654321"`);
+  assert.equal(celdaCsv('María'), '"María"');
+  assert.equal(celdaCsv(-20), '"-20"', 'los montos siguen siendo números');
 });

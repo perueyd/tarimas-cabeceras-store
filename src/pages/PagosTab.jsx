@@ -57,8 +57,10 @@ export default function PagosTab({ catalog, api, flash, adminKey }) {
     yapeQr: cfg.yapeQr || '',
     // Plin suele ir al mismo celular que Yape: si no se configuró aparte, se
     // parte de los datos de Yape.
-    plin: cfg.plin || cfg.yape || '',
-    plinTitular: cfg.plinTitular || cfg.yapeTitular || '',
+    // «??» y no «||»: un Plin vaciado a propósito no vuelve a llenarse con el
+    // número de Yape (solo se copia si nunca se configuró).
+    plin: cfg.plin ?? cfg.yape ?? '',
+    plinTitular: cfg.plinTitular ?? cfg.yapeTitular ?? '',
     plinQr: cfg.plinQr || '',
     paymentMethods: metodosActivos(cfg.paymentMethods),
     adelantoPorcentaje: cfg.adelantoPorcentaje ?? 50,

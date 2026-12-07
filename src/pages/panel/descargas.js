@@ -44,8 +44,7 @@ export function descargarHoja(orders) {
     o.entrega,
     (o.items || []).map((i) => `${i.productName} x${i.qty}`).join(' | '),
   ]);
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = '﻿' + [headers, ...rows].map((r) => r.map(esc).join(';')).join('\n');
+  const csv = '﻿' + [headers, ...rows].map((r) => r.map(celdaCsv).join(';')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -54,11 +53,22 @@ export function descargarHoja(orders) {
   URL.revokeObjectURL(a.href);
 }
 
+/**
+ * Una celda del CSV. Lo que empieza por = + - @ (o tabulador) se marca como
+ * texto con un apóstrofo: el nombre o la dirección los escribe el CLIENTE, y
+ * Excel o Google Sheets ejecutaban como fórmula un «=HYPERLINK(…)» al abrir la
+ * hoja. Los números (montos) se dejan como números.
+ */
+export function celdaCsv(v) {
+  let t = String(v ?? '');
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return `"${t.replace(/"/g, '""')}"`;
+}
+
 // Descarga los correos suscritos como CSV (correo + fecha).
 export function descargarSuscriptores(suscriptores) {
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = suscriptores.map((s) => [s.email, new Date(s.fecha).toLocaleString('es-PE')]);
-  const csv = '﻿' + [['Correo', 'Fecha'], ...rows].map((r) => r.map(esc).join(';')).join('\n');
+  const csv = '﻿' + [['Correo', 'Fecha'], ...rows].map((r) => r.map(celdaCsv).join(';')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

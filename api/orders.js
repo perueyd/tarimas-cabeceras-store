@@ -2,7 +2,7 @@ import { limpiarObservaciones } from '../src/lib/observaciones.js';
 import { actualizarPedido, deleteOrder, hasDB, buscarPedido, listOrders, newOrderCode, notifySheet, redisCmd, saveOrder } from './_store.js';
 import { priceOrder, s } from './_pricing.js';
 import { getCatalog } from './_catalog.js';
-import { registerPromoUsage, reservaDeCupon, validatePromo } from './_promo.js';
+import { registerPromoUsage, reservaDeCupon, sumarUso, validatePromo } from './_promo.js';
 import { checkAdminAuth } from './_auth.js';
 import { agregarAlHistorial } from './_historial.js';
 import { clientIp, rateLimitRequest } from './_ratelimit.js';
@@ -267,7 +267,9 @@ export default async function handler(req, res) {
       }
     }
 
+    let estadoAnterior = null;
     const order = await actualizarPedido(code, (o) => {
+      estadoAnterior = o.estado;
       if (estado) o.estado = estado;
       // La garantía empieza a contar el día de la entrega (página /garantia):
       // se anota la primera vez que el dueño marca el pedido como entregado.
@@ -286,10 +288,20 @@ export default async function handler(req, res) {
     });
     if (!order) return res.status(404).json({ error: 'Pedido no encontrado.' });
 
+    // Un pedido manual (Yape, Plin, transferencia) cancelado SIN pagar devuelve
+    // el uso de su cupón: antes tres pedidos sin pagar agotaban un cupón de 3.
+    // Las órdenes de Culqi lo devuelven solas (culqi-orden.js).
+    if (estado === 'Cancelado' && estadoAnterior === 'Pago por verificar' && order.promoCode && !order.chargeId && !order.culqiOrderId) {
+      await sumarUso(order.promoCode, -1);
+      await registerPromoUsage(order.promoCode, -1).catch(() => {});
+    }
+
     // Agrega una fila nueva a la hoja de Google (historial con fecha de cada
     // cambio de estado) y avisa al cliente por correo, si hay email.
     if (estado) {
-      notifySheet({
+      // Con await: en Vercel la función se congela al responder y la fila de
+      // la hoja (y el correo al cliente) se perdían.
+      await notifySheet({
         ...order,
         evento: 'actualizado',
         fecha: new Date().toISOString(), // fecha de ESTE cambio de estado, no la del pedido original

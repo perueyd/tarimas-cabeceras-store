@@ -45,7 +45,8 @@ export function partirPago(total, porcentaje) {
 }
 
 export function esVenta(pedido) {
-  return ESTADOS_DE_VENTA.includes(pedido?.estado);
+  // Un pago de PRUEBA de Culqi no es una venta: inflaba «Ventas confirmadas».
+  return ESTADOS_DE_VENTA.includes(pedido?.estado) && !pedido?.prueba;
 }
 
 // Los estados por los que se puede filtrar la lista del panel, en el orden en

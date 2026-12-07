@@ -41,12 +41,19 @@ export default function PromoEditor({ adminKey }) {
   }, []);
 
   async function guardar(codigo) {
-    const res = await fetch('/api/promo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminKey}` },
-      body: JSON.stringify(codigo),
-    });
-    const data = await res.json();
+    let res;
+    let data;
+    try {
+      res = await fetch('/api/promo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminKey}` },
+        body: JSON.stringify(codigo),
+      });
+      data = await res.json();
+    } catch {
+      setError('No se pudo guardar: revisa tu conexión e intenta de nuevo.');
+      return false;
+    }
     if (!res.ok) {
       setError(data?.error || 'No se pudo guardar.');
       return false;
@@ -159,17 +166,22 @@ function PromoForm({ inicial, onCancel, onSave, error }) {
   const [c, setC] = useState(inicial);
   const [guardando, setGuardando] = useState(false);
   const set = (k, v) => setC((prev) => ({ ...prev, [k]: v }));
+  const esEdicion = Boolean(inicial.code && inicial.usados != null);
 
   async function handleSave() {
     setGuardando(true);
-    await onSave(c);
-    setGuardando(false);
+    try {
+      await onSave(c);
+    } finally {
+      // Siempre: si fallaba la red, el botón se quedaba en «Guardando...».
+      setGuardando(false);
+    }
   }
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{inicial.code && inicial.usados != null ? 'Editar código' : 'Nuevo código'}</h3>
+        <h3 className="text-sm font-semibold">{esEdicion ? 'Editar código' : 'Nuevo código'}</h3>
         <button onClick={onCancel} className="text-sm text-neutral-500 hover:text-ink">✕ Cerrar</button>
       </div>
 
@@ -179,11 +191,18 @@ function PromoForm({ inicial, onCancel, onSave, error }) {
         <span className="mb-1 block font-medium text-neutral-700">Código</span>
         <input
           value={c.code}
+          // Editando, el código no se cambia: guardar con otro nombre creaba un
+          // SEGUNDO cupón y el viejo seguía activo dando descuentos.
+          readOnly={esEdicion}
           onChange={(e) => set('code', e.target.value.toUpperCase().replace(/\s+/g, ''))}
           placeholder="VERANO2026"
           className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono uppercase outline-none focus:border-ink"
         />
-        <span className="mt-1 block text-xs text-neutral-400">Solo letras, números y guiones. Así lo escribirá tu cliente.</span>
+        <span className="mt-1 block text-xs text-neutral-400">
+          {esEdicion
+            ? 'El nombre de un código no se cambia. Para otro nombre, crea un código nuevo y desactiva este.'
+            : 'Solo letras, números y guiones. Así lo escribirá tu cliente.'}
+        </span>
       </label>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

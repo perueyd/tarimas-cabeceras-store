@@ -18,6 +18,7 @@ const REDIS_URL = 'https://redis.prueba.local';
 process.env.UPSTASH_REDIS_REST_URL = REDIS_URL;
 process.env.UPSTASH_REDIS_REST_TOKEN = 'prueba';
 process.env.CULQI_SECRET_KEY = 'sk_prueba';
+process.env.ORDERS_ADMIN_KEY = 'clave-admin-cupones';
 delete process.env.SHEETS_WEBHOOK_URL;
 delete process.env.ALERTAS_URL;
 
@@ -26,6 +27,7 @@ function redis([cmd, key, ...args]) {
   switch (cmd) {
     case 'GET': return db.get(key) ?? null;
     case 'SET': if (args.includes('NX') && db.has(key)) return null; db.set(key, args[0]); return 'OK';
+    case 'DEL': return db.delete(key) ? 1 : 0;
     case 'MGET': return [key, ...args].map((k) => db.get(k) ?? null);
     case 'INCR': { const n = Number(db.get(key) || 0) + 1; db.set(key, String(n)); return n; }
     case 'EXPIRE': return 1;
@@ -217,4 +219,23 @@ test('pedido Yape con cupón: el uso SÍ se gasta', async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.cuerpo.promoDescuento, 20);
   assert.equal(usos(), 1);
+});
+
+// Revisión de código del panel, 07/12/2026: tres pedidos por Yape con un cupón
+// de 3 usos que nunca se pagaron, cancelados por el dueño, dejaban el cupón
+// agotado para el siguiente cliente de verdad.
+test('pedido Yape cancelado sin pagar: el uso del cupón vuelve', async () => {
+  prepararTienda();
+  const res = await pedidoYape();
+  assert.equal(usos(), 1);
+  const code = res.cuerpo.code;
+  const patch = (estado) => {
+    const req = { method: 'PATCH', body: { code, estado }, headers: { authorization: 'Bearer clave-admin-cupones' }, query: {}, socket: { remoteAddress: '1.2.3.9' } };
+    const r = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json() { return this; }, setHeader() {} };
+    return Promise.resolve(pedidos(req, r)).then(() => r);
+  };
+  assert.equal((await patch('Cancelado')).statusCode, 200);
+  assert.equal(usos(), 0);
+  await patch('Cancelado'); // cancelarlo otra vez no devuelve otro uso
+  assert.equal(usos(), 0);
 });

@@ -46,6 +46,16 @@ export default function Orders() {
     }
     setKey('');
     setInput('');
+    // Fuera también todo lo cargado: antes, tras «Salir», el panel seguía en
+    // pantalla con los pedidos, nombres y teléfonos de los clientes.
+    setOrders(null);
+    setReviews([]);
+    setReclamos([]);
+    setSuscriptores([]);
+    setEncuestas([]);
+    setCarritos([]);
+    setErrores([]);
+    setArco([]);
   }
   const [orders, setOrders] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -87,7 +97,13 @@ export default function Orders() {
     try {
       const res = await fetch('/api/orders', { headers: authHeader });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'No se pudo cargar.');
+      if (!res.ok) {
+        // Solo una clave mala cierra el panel. Un corte de wifi al pulsar
+        // «Actualizar» lo cerraba y obligaba a escribir la clave otra vez.
+        const e = new Error(data?.error || 'No se pudo cargar.');
+        e.claveMala = res.status === 401;
+        throw e;
+      }
       setOrders(data.orders);
       guardarClave(k);
       setKey(k);
@@ -125,7 +141,7 @@ export default function Orders() {
         .catch(() => {});
     } catch (err) {
       setError(err.message);
-      setOrders(null);
+      if (err.claveMala) setOrders(null);
     } finally {
       setLoading(false);
     }
@@ -213,8 +229,13 @@ export default function Orders() {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         reemplazarPedido(data.order || { ...o, ...cambios });
-      } else alert(data.error || 'No se pudo actualizar el pedido.');
-    } catch { /* no-op */ }
+        return true;
+      }
+      alert(data.error || 'No se pudo actualizar el pedido.');
+    } catch {
+      alert('No se pudo guardar: revisa tu conexión e intenta de nuevo.');
+    }
+    return false;
   }
 
   async function eliminarPedido(o) {
@@ -224,7 +245,8 @@ export default function Orders() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${key}` },
       });
-      if (res.ok) setOrders(orders.filter((x) => x.code !== o.code));
+      // Con la forma «(l) => …»: si mientras tanto llegó un pedido nuevo, no se pierde de la pantalla.
+      if (res.ok) setOrders((l) => l.filter((x) => x.code !== o.code));
       else alert((await res.json().catch(() => ({}))).error || 'No se pudo eliminar el pedido.');
     } catch { /* no-op */ }
   }
@@ -236,7 +258,7 @@ export default function Orders() {
         `/api/reviews?product=${encodeURIComponent(r.productId)}&id=${encodeURIComponent(r.id)}`,
         { method: 'DELETE', headers: { Authorization: `Bearer ${key}` } }
       );
-      if (res.ok) setReviews(reviews.filter((x) => x.id !== r.id));
+      if (res.ok) setReviews((l) => l.filter((x) => x.id !== r.id));
     } catch { /* no-op */ }
   }
 
@@ -248,7 +270,7 @@ export default function Orders() {
         body: JSON.stringify({ productId: r.productId, id: r.id, aprobar: true }),
       });
       const data = await res.json();
-      if (res.ok) setReviews(reviews.map((x) => (x.id === r.id ? data.review : x)));
+      if (res.ok) setReviews((l) => l.map((x) => (x.id === r.id ? data.review : x)));
     } catch { /* no-op */ }
   }
 
@@ -258,7 +280,7 @@ export default function Orders() {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${key}` },
       });
-      if (res.ok) setCarritos(carritos.filter((x) => x.telefono !== c.telefono));
+      if (res.ok) setCarritos((l) => l.filter((x) => x.telefono !== c.telefono));
     } catch { /* no-op */ }
   }
 
@@ -271,7 +293,7 @@ export default function Orders() {
       });
       const data = await res.json();
       if (res.ok) {
-        setReviews(reviews.map((x) => (x.id === r.id ? data.review : x)));
+        setReviews((l) => l.map((x) => (x.id === r.id ? data.review : x)));
         setEditando(null);
       }
     } catch { /* no-op */ }
@@ -284,7 +306,7 @@ export default function Orders() {
       body: JSON.stringify({ folio: r.folio, respuesta }),
     });
     const data = await res.json();
-    if (res.ok) setReclamos(reclamos.map((x) => (x.folio === r.folio ? data.reclamo : x)));
+    if (res.ok) setReclamos((l) => l.map((x) => (x.folio === r.folio ? data.reclamo : x)));
     else alert(data?.error || 'No se pudo guardar la respuesta.');
   }
 
@@ -776,6 +798,7 @@ const TITULOS = {
   analytics: { titulo: 'Analytics de ofertas', descripcion: 'Qué descuentos traen ventas de verdad' },
   editar: { titulo: 'Editar página', descripcion: 'Productos, textos y configuración de la tienda' },
   errores: { titulo: 'Errores', descripcion: 'Lo que falló en la tienda, para poder arreglarlo' },
+  live: { titulo: 'Live', descripcion: 'Tu transmisión en vivo: el código de descuento y quién se registró' },
 };
 
 // La fecha de hoy escrita como se dice, para la cabecera del resumen.
@@ -795,7 +818,7 @@ function fechaDeHoy() {
 const SECCIONES_VALIDAS = new Set([
   'resumen', 'pedidos', 'resenas', 'carritos', 'reclamos', 'suscriptores',
   'encuestas', 'ofertas', 'promos', 'descAuto', 'analytics', 'historial', 'editar',
-  'impuestos', 'visitas', 'errores',
+  'impuestos', 'visitas', 'errores', 'live',
 ]);
 
 // Una cifra del negocio.

@@ -180,6 +180,9 @@ export default function ComplaintsBook() {
             label="¿Cuál? (opcional)"
             value={form.bienDescripcion}
             onChange={(v) => set('bienDescripcion', v)}
+            // El servidor guarda 300 letras: sin este tope la copia impresa del
+            // consumidor decía más que el registro del Libro.
+            maxLength={300}
             placeholder="Ej. Tarima Clásica Tapizada, o código de pedido CA-XXXX"
           />
           <Campo
@@ -256,7 +259,7 @@ export default function ComplaintsBook() {
   );
 }
 
-function Campo({ label, value, onChange, type = 'text', placeholder, full = false }) {
+function Campo({ label, value, onChange, type = 'text', placeholder, full = false, maxLength }) {
   return (
     <label className={`text-sm ${full ? 'sm:col-span-2' : ''}`}>
       <span className="mb-1 block font-medium text-neutral-700">{label}</span>
@@ -265,6 +268,7 @@ function Campo({ label, value, onChange, type = 'text', placeholder, full = fals
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-ink"
       />
     </label>
