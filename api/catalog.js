@@ -1,7 +1,7 @@
 import { getCatalog, getCatalogParaEditar, listKeyFor, saveConfig, saveList } from './_catalog.js';
 import { hasDB } from './_store.js';
 import { s } from './_pricing.js';
-import { checkAdminAuth } from './_auth.js';
+import { checkAdminAuth, checkAsistenteAuth } from './_auth.js';
 import { aliadoPublico, limpiarAliado, limpiarPlan, limpiarProyecto, sincronizarProductos } from '../src/lib/servicios.js';
 
 // GET     -> catálogo completo (público, lo usa la tienda para mostrarse).
@@ -31,6 +31,13 @@ const PRIVADO = ['integrations', 'ownerEmail'];
 // configuración de la tienda, así que los costos habrían viajado al navegador
 // de cada visitante. No llegó a pasar porque todavía no había ninguno puesto.
 const PRIVADO_PRODUCTO = ['costo', 'costoPorMedida'];
+
+// Lo que puede cambiar la llave del asistente (ver checkAsistenteAuth en
+// api/_auth.js): solo crear o editar estas listas, nunca borrar. Fuera
+// quedan la configuración (ahí están los números de Yape y los QR: cambiarlos
+// desviaría el dinero), los servicios (crean productos de cobro), los aliados
+// (guardan teléfonos y comisiones) y las integraciones.
+const PERMITIDO_ASISTENTE = new Set(['product', 'category', 'color', 'size', 'showcase']);
 
 // Los planes de servicio y los proyectos del portafolio se guardan con una
 // forma fija y revisada. El resto del catálogo se guarda tal como llega del
@@ -78,7 +85,7 @@ export default async function handler(req, res) {
     return res.status(200).json(auth.ok ? catalog : soloPublico(catalog));
   }
 
-  const auth = await checkAdminAuth(req);
+  const auth = await checkAsistenteAuth(req);
   if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
   if (!hasDB) {
     return res.status(501).json({
@@ -87,6 +94,16 @@ export default async function handler(req, res) {
   }
 
   const resource = s(req.query.resource, 20);
+  if (auth.soloAsistente) {
+    const idPedido = s(req.body?.id, 60);
+    const permitido = req.method === 'POST' && PERMITIDO_ASISTENTE.has(resource)
+      // Los productos con los que se cobran los planes de servicio se
+      // mantienen solos desde su plan: el asistente no los toca.
+      && !(resource === 'product' && (req.body?.esServicio || idPedido.startsWith('servicio-')));
+    if (!permitido) {
+      return res.status(403).json({ error: 'La llave del asistente no puede hacer este cambio. Hazlo desde tu panel.' });
+    }
+  }
 
   // Todo lo que escribe va dentro de este try. Si la base no responde,
   // getCatalogParaEditar() lanza y aquí se convierte en un aviso
@@ -122,8 +139,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, [listKey]: reordenado });
     }
 
-    const item = req.body;
+    let item = req.body;
     const id = s(item?.id, 60).trim();
+    // El asistente lee el catálogo PÚBLICO, que no trae los costos de
+    // fabricación. Si guardara tal cual, borraría esos costos sin querer:
+    // por eso lo que no manda se conserva de lo que ya estaba guardado.
+    if (auth.soloAsistente && id) {
+      const previo = (await getCatalogParaEditar())[listKeyFor(resource)]?.find((x) => x.id === id);
+      if (previo?.esServicio) return res.status(403).json({ error: 'La llave del asistente no puede hacer este cambio. Hazlo desde tu panel.' });
+      if (previo) item = { ...previo, ...item };
+    }
     if (!id) return res.status(400).json({ error: 'Falta el id del elemento.' });
 
     const revisado = LIMPIAR[resource] ? LIMPIAR[resource]({ ...item, id }) : { item: { ...item, id } };

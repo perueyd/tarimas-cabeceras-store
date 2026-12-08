@@ -3,10 +3,11 @@
 // POST público -> el navegador avisa de un fallo que vio el cliente (pantalla
 //                 en blanco, error de JavaScript). Sin datos personales: solo
 //                 el mensaje, dónde pasó y las primeras líneas de la pila.
-// GET  admin   -> la lista para el panel.
+// GET  admin o llave del asistente -> la lista (ver checkAsistenteAuth).
+//                 La llave del asistente solo LEE: no puede vaciarla.
 // DELETE admin -> la vacía cuando el dueño ya los revisó.
 
-import { checkAdminAuth } from '../_auth.js';
+import { checkAdminAuth, checkAsistenteAuth } from '../_auth.js';
 import { s } from '../_pricing.js';
 import { clientIp, rateLimitRequest } from '../_ratelimit.js';
 import { avisarError, borrarErrores, listarErrores } from '../_alertas.js';
@@ -25,12 +26,14 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   }
 
-  const auth = await checkAdminAuth(req);
-  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
-
   if (req.method === 'GET') {
+    const lectura = await checkAsistenteAuth(req);
+    if (!lectura.ok) return res.status(lectura.status).json({ error: lectura.error });
     return res.status(200).json({ errores: await listarErrores() });
   }
+
+  const auth = await checkAdminAuth(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
   if (req.method === 'DELETE') {
     await borrarErrores();
     return res.status(200).json({ ok: true });
