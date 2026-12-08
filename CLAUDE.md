@@ -196,6 +196,16 @@ de la portada salen solo de reseñas reales.
 
 ## Panel de administración
 
+**La llave del asistente** (`CLAVE_ASISTENTE` en Vercel, cabecera
+`X-Asistente-Key`, `checkAsistenteAuth` en `api/_auth.js`; pedido del dueño,
+08/12/2026): para que el asistente de IA lea los errores y edite el catálogo
+sin la clave del panel. Solo puede LEER `/api/errores` y CREAR o CAMBIAR
+productos, categorías, colores, medidas y la vitrina (`PERMITIDO_ASISTENTE`
+en `api/catalog.js`). Nunca borrar, ni pedidos, clientes, configuración,
+pagos, servicios o aliados. Lo que no manda se conserva de lo guardado (el
+catálogo público no trae los costos). Pruebas en `pruebas/asistente.test.js`.
+Si amplías lo que puede, que siga sin ver datos personales ni tocar los pagos.
+
 `/panel`, protegido con `ORDERS_ADMIN_KEY`. Se carga aparte con `lazy()` para
 que los clientes no descarguen las ~20 pestañas del panel.
 

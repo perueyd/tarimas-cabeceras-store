@@ -61,3 +61,45 @@ export async function checkAdminAuth(req) {
   }
   return { ok: true };
 }
+
+// La «llave del asistente» (pedido del dueño, 08/12/2026: «quiero que tú
+// edites mi tienda sin que yo lo tenga que hacer»). Es una SEGUNDA llave, en
+// la variable CLAVE_ASISTENTE de Vercel, para el asistente de IA que le
+// ayuda con la tienda. Puede MENOS que la clave del panel, a propósito:
+//
+//   · leer la lista de errores (GET /api/errores), y
+//   · crear o cambiar productos, categorías, colores, medidas y la vitrina
+//     (POST /api/catalog, ver PERMITIDO_ASISTENTE en api/catalog.js).
+//
+// NO puede: ver pedidos ni datos de clientes, borrar nada, tocar los pagos
+// (números de Yape, QR, llaves de Culqi), la configuración, las
+// integraciones, los servicios ni los aliados. Todos esos sitios usan
+// checkAdminAuth, que no acepta esta llave. Si se filtrara, el daño posible
+// es un cambio en el catálogo, que se deshace con la copia de seguridad diaria.
+//
+// Va en su propia cabecera (X-Asistente-Key) y no en Authorization: así no
+// se confunde con la clave del panel ni cuenta como intento fallido de ella.
+// Se exigen 24 caracteres como mínimo: una llave corta se adivina.
+// Para quitarle el acceso al asistente basta con borrar la variable en Vercel.
+export const LARGO_MINIMO_ASISTENTE = 24;
+
+export async function checkAsistenteAuth(req) {
+  // Con la clave del panel también vale, y entonces sin límites.
+  const header = req.headers.authorization || req.headers.Authorization;
+  if (header) return checkAdminAuth(req);
+
+  const clave = process.env.CLAVE_ASISTENTE || '';
+  const dada = String(req.headers['x-asistente-key'] || '').trim();
+  const rlKey = `asistente-fail:${clientIp(req)}`;
+  if (await isOverLimit(rlKey, MAX_INTENTOS_FALLIDOS)) {
+    return { ok: false, status: 429, error: 'Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.' };
+  }
+  if (clave.length < LARGO_MINIMO_ASISTENTE || !dada) {
+    return { ok: false, status: 401, error: 'Clave incorrecta.' };
+  }
+  if (!safeEqual(dada, clave)) {
+    await bump(rlKey, VENTANA_SEGUNDOS);
+    return { ok: false, status: 401, error: 'Clave incorrecta.' };
+  }
+  return { ok: true, soloAsistente: true };
+}
