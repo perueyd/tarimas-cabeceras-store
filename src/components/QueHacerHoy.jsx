@@ -154,7 +154,7 @@ export default function QueHacerHoy({
         titulo: dias === null ? 'Nunca descargaste una copia del catálogo' : `Hace ${dias} días que no bajas una copia`,
         detalle: 'Si la base de datos falla, el archivo en tu PC es lo único que la salva',
         accion: 'Descargar',
-        tab: 'editar',
+        tab: 'respaldos',
       });
     }
   }

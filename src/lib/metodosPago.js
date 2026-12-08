@@ -38,17 +38,17 @@ export function billetera(cfg = {}, tipo) {
 export function textosQueMencionanTarjeta(cfg = {}) {
   const menciona = (texto) => /tarjeta|culqi/i.test(String(texto || ''));
   const hallados = [];
-  if (menciona(cfg.footer?.paymentText)) hallados.push({ donde: 'Cómo se ve → Branding (pie de página)', texto: cfg.footer.paymentText });
+  if (menciona(cfg.footer?.paymentText)) hallados.push({ donde: 'Mi página → Logo y colores (pie de página)', texto: cfg.footer.paymentText });
   for (const paso of cfg.landing?.comoFunciona?.pasos || []) {
-    if (menciona(paso?.texto)) hallados.push({ donde: 'Cómo se ve → Página principal («Cómo funciona»)', texto: paso.texto });
+    if (menciona(paso?.texto)) hallados.push({ donde: 'Mi página → Página principal («Cómo funciona»)', texto: paso.texto });
   }
   for (const f of cfg.faq || []) {
-    if (menciona(f?.a || f?.respuesta)) hallados.push({ donde: `Cómo funciona → Preguntas («${f.q || f.pregunta}»)`, texto: f.a || f.respuesta });
+    if (menciona(f?.a || f?.respuesta)) hallados.push({ donde: `Mi página → Preguntas frecuentes («${f.q || f.pregunta}»)`, texto: f.a || f.respuesta });
   }
-  if (cfg.cuotasNumero > 1 && menciona(cfg.cuotasTexto)) hallados.push({ donde: 'Cómo funciona → Datos de la tienda (cuotas)', texto: cfg.cuotasTexto });
+  if (cfg.cuotasNumero > 1 && menciona(cfg.cuotasTexto)) hallados.push({ donde: 'Ajustes → Datos de la tienda (cuotas)', texto: cfg.cuotasTexto });
   if (menciona(cfg.legal?.terminosTexto)) {
     const frase = String(cfg.legal.terminosTexto).split(/\n|(?<=\.)\s/).find(menciona) || '';
-    hallados.push({ donde: 'Ajustes delicados → Legal (Términos y condiciones)', texto: frase.trim() });
+    hallados.push({ donde: 'Ajustes → Legal (Términos y condiciones)', texto: frase.trim() });
   }
   return hallados;
 }

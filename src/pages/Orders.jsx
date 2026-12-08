@@ -14,7 +14,8 @@ import DescuentosAutoEditor from './DescuentosAutoEditor.jsx';
 import JarvisVoice from '../components/JarvisVoice.jsx';
 import QueHacerHoy from '../components/QueHacerHoy.jsx';
 import ErroresTab from './ErroresTab.jsx';
-import PestanasAgrupadas from '../components/PestanasAgrupadas.jsx';
+import { BarraDelPanel, HermanasEnMovil, MenuDelPanel } from '../components/NavPanel.jsx';
+import { esDelEditor, itemDe } from '../lib/navPanel.js';
 import { NOMBRE_TIENDA } from '../data/sitio.js';
 import ImpuestosTab from './ImpuestosTab.jsx';
 import VisitasTab from './VisitasTab.jsx';
@@ -31,7 +32,7 @@ import { esVenta, filtrarPedidos } from '../lib/pedidos.js';
 
 
 export default function Orders() {
-  const { currencyFormatter, getColorById, getSizeById, getProductById, storeConfig } = useCatalog();
+  const { currencyFormatter, getColorById, getSizeById, getProductById, storeConfig, products: catalogProducts = [] } = useCatalog();
   const [key, setKey] = useState(leerClaveGuardada);
   const [input, setInput] = useState('');
 
@@ -72,8 +73,25 @@ export default function Orders() {
   const [avisoNuevos, setAvisoNuevos] = useState(0); // pedidos nuevos detectados en vivo
   const conocidosRef = useRef(null); // Set de códigos ya vistos (null = sin inicializar)
   const [tab, setTab] = useState('resumen');
-  // Sub-pestaña del editor que JARVIS puede pedir abrir (ej. "productos").
-  const [subEditor, setSubEditor] = useState(null);
+  // Qué pantalla del editor del catálogo está abierta cuando tab === 'editar'.
+  // Cada una tiene ahora su sitio en el menú (Productos, Mi página, Ajustes),
+  // pero el editor sigue siendo uno solo.
+  const [subEditor, setSubEditor] = useState('productos');
+
+  // Ir a cualquier pantalla por su nombre, sea del panel o del editor.
+  // «editar» a secas (enlaces antiguos) lleva a Productos.
+  function irA(id) {
+    if (esDelEditor(id)) {
+      setSubEditor(id);
+      setTab('editar');
+    } else if (id === 'editar') {
+      setTab('editar');
+    } else {
+      setTab(id);
+    }
+    window.scrollTo({ top: 0 });
+  }
+  const activa = tab === 'editar' ? subEditor : tab;
   const [filtro, setFiltro] = useState('todos');
 
   // La ejecuta JARVIS cuando le piden abrir una parte del panel. Devuelve
@@ -81,12 +99,8 @@ export default function Orders() {
   // en vez de afirmar que ya te llevó.
   function abrirSeccion(seccion, subseccion) {
     if (!SECCIONES_VALIDAS.has(seccion)) return false;
-    setTab(seccion);
-    // Un objeto nuevo cada vez: si JARVIS pide dos veces la misma
-    // sub-pestaña (porque el dueño se movió entre medias), React vuelve a
-    // avisar al editor; con el texto a secas no cambiaba nada y no iba.
-    if (seccion === 'editar' && subseccion) setSubEditor({ id: subseccion });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (seccion === 'editar' && esDelEditor(subseccion)) irA(subseccion);
+    else irA(seccion);
     return true;
   }
   const [error, setError] = useState('');
@@ -370,6 +384,15 @@ export default function Orders() {
 
   const reclamosPendientes = reclamos.filter((r) => r.estado === 'Pendiente');
   const visibles = filtrarPedidos(orders, filtro);
+  // Los números de los globos del menú (ver `aviso` en src/lib/navPanel.js).
+  const contadores = {
+    porVerificar: porVerificar.length,
+    carritos: carritos.length,
+    reclamos: reclamosPendientes.length,
+    resenas: reviews.length,
+    errores: errores.length,
+    productos: catalogProducts.filter((p) => !p.esServicio).length,
+  };
 
   return (
     <>
@@ -377,40 +400,44 @@ export default function Orders() {
           estorbaba: llevaba carrito de compras y enlaces de catálogo. */}
       <BarraPanel branding={storeConfig?.branding} onSalir={salir} />
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
-      {/* El título sigue a la pestaña abierta. Antes decía siempre "Resumen
+      {/* Menú a la izquierda en la computadora; en el celular, barra abajo
+          (BarraDelPanel) y espacio al final para que no tape lo último. */}
+      <div className="min-h-screen bg-neutral-50">
+      <div className="mx-auto max-w-[1400px] px-4 pb-28 pt-5 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:pb-10 lg:pt-6">
+      <MenuDelPanel activa={activa} onElegir={irA} contadores={contadores} />
+      <main className="min-w-0">
+      {/* El título sigue a la pantalla abierta. Antes decía siempre "Resumen
           del negocio", así que estando en Pedidos o en Reclamos la pantalla
           afirmaba estar en otro sitio. */}
       <TituloSeccion
-        titulo={TITULOS[tab]?.titulo || 'Panel del negocio'}
-        descripcion={TITULOS[tab]?.descripcion || fechaDeHoy()}
+        titulo={TITULOS[activa]?.titulo || itemDe(activa)?.label || 'Panel del negocio'}
+        descripcion={TITULOS[activa]?.descripcion || (tab === 'resumen' ? fechaDeHoy() : undefined)}
       >
-        <button
-          onClick={() => descargarHoja(orders)}
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition hover:border-ink"
-          title="Descarga todos los pedidos como hoja de cálculo (se abre en Excel o Google Sheets)"
-        >
-          Descargar hoja
-        </button>
-        <button
-          onClick={() => cargar(key)}
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm transition hover:border-ink disabled:opacity-50"
-          disabled={loading}
-        >
-          {loading ? 'Actualizando…' : 'Actualizar'}
-        </button>
+        {(tab === 'resumen' || tab === 'pedidos') && (
+          <>
+            <button
+              onClick={() => descargarHoja(orders)}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm transition hover:border-ink"
+              title="Descarga todos los pedidos como hoja de cálculo (se abre en Excel o Google Sheets)"
+            >
+              Descargar hoja
+            </button>
+            <button
+              onClick={() => cargar(key)}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm transition hover:border-ink disabled:opacity-50"
+              disabled={loading}
+            >
+              {loading ? 'Actualizando…' : 'Actualizar'}
+            </button>
+          </>
+        )}
       </TituloSeccion>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Ventas confirmadas" value={currencyFormatter.format(totalVentas)} sub={`${ventas.length} pedido${ventas.length !== 1 ? 's' : ''}`} />
-        <StatCard label="Por verificar" value={currencyFormatter.format(totalPorVerificar)} sub={`${porVerificar.length} pedido${porVerificar.length !== 1 ? 's' : ''}`} accent={porVerificar.length > 0} />
-        <StatCard label="Ventas de hoy" value={currencyFormatter.format(ventasHoy)} sub={new Date().toLocaleDateString('es-PE')} />
-        <StatCard label="Calificación" value={`★ ${promedioEstrellas}`} sub={`${reviews.length} reseña${reviews.length !== 1 ? 's' : ''}`} />
-      </div>
+      <HermanasEnMovil activa={activa} onElegir={irA} contadores={contadores} />
 
       {avisoNuevos > 0 && (
         <button
-          onClick={() => { setTab('pedidos'); setAvisoNuevos(0); }}
+          onClick={() => { irA('pedidos'); setAvisoNuevos(0); }}
           className="mb-4 flex w-full items-center justify-between gap-3 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-left text-sm text-green-900 hover:bg-green-100"
         >
           <span>🛒 <strong>{avisoNuevos} pedido{avisoNuevos !== 1 ? 's' : ''} nuevo{avisoNuevos !== 1 ? 's' : ''}</strong> desde que abriste el panel. Toca para verlos.</span>
@@ -418,59 +445,16 @@ export default function Orders() {
         </button>
       )}
 
-      {/* Trece pestañas sueltas se convirtieron en cuatro grupos. Lo urgente
-          (pedidos por verificar, reclamos con plazo legal) sube al botón del
-          grupo en rojo, así que agrupar no lo esconde. */}
-      <PestanasAgrupadas
-        activa={tab}
-        onElegir={setTab}
-        grupos={[
-          {
-            id: 'vender',
-            label: 'Vender',
-            items: [
-              { id: 'resumen', label: 'Resumen' },
-              { id: 'pedidos', label: 'Pedidos', aviso: porVerificar.length, urgente: true },
-              { id: 'carritos', label: 'Carritos abandonados', aviso: carritos.length },
-              { id: 'reclamos', label: 'Reclamos', aviso: reclamosPendientes.length, urgente: true },
-              { id: 'visitas', label: 'Visitas' },
-              { id: 'impuestos', label: 'Impuestos y margen' },
-            ],
-          },
-          {
-            id: 'clientes',
-            label: 'Clientes',
-            items: [
-              { id: 'resenas', label: 'Reseñas', aviso: reviews.length },
-              { id: 'suscriptores', label: 'Suscriptores', aviso: suscriptores.length },
-              { id: 'encuestas', label: 'Encuestas', aviso: encuestas.length },
-            ],
-          },
-          {
-            id: 'promos',
-            label: 'Promociones',
-            items: [
-              { id: 'ofertas', label: 'Ofertas y descuentos' },
-              { id: 'promos', label: 'Códigos de descuento' },
-              { id: 'live', label: 'Live' },
-              { id: 'descAuto', label: 'Descuentos automáticos' },
-              { id: 'historial', label: 'Historial de códigos' },
-              { id: 'analytics', label: 'Analytics' },
-            ],
-          },
-          {
-            id: 'tienda',
-            label: 'Mi tienda',
-            items: [
-              { id: 'editar', label: 'Editar página' },
-              { id: 'errores', label: 'Errores', aviso: errores.length, urgente: true },
-            ],
-          },
-        ]}
-      />
-
       {tab === 'resumen' && (
         <>
+        {/* Las cifras solo en el inicio: antes salían encima de TODAS las
+            pantallas y en el celular empujaban hacia abajo lo que se buscaba. */}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Ventas confirmadas" value={currencyFormatter.format(totalVentas)} sub={`${ventas.length} pedido${ventas.length !== 1 ? 's' : ''}`} />
+          <StatCard label="Por verificar" value={currencyFormatter.format(totalPorVerificar)} sub={`${porVerificar.length} pedido${porVerificar.length !== 1 ? 's' : ''}`} accent={porVerificar.length > 0} />
+          <StatCard label="Ventas de hoy" value={currencyFormatter.format(ventasHoy)} sub={new Date().toLocaleDateString('es-PE')} />
+          <StatCard label="Calificación" value={`★ ${promedioEstrellas}`} sub={`${reviews.length} reseña${reviews.length !== 1 ? 's' : ''}`} />
+        </div>
         <QueHacerHoy
           orders={orders}
           reviews={reviews}
@@ -480,7 +464,7 @@ export default function Orders() {
           errores={errores}
           ultimaDescarga={ultimaDescarga}
           currencyFormatter={currencyFormatter}
-          onIr={setTab}
+          onIr={irA}
         />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <GraficaVentasPorDia orders={orders} currencyFormatter={currencyFormatter} />
@@ -739,7 +723,7 @@ export default function Orders() {
           lado, así que no había forma de crear un código que el checkout
           reconociera: es la única UI que escribe en 'promo:codes'. */}
       {tab === 'promos' && <PromoEditor adminKey={key} />}
-      {tab === 'live' && <LiveTab adminKey={key} onIr={setTab} />}
+      {tab === 'live' && <LiveTab adminKey={key} onIr={irA} />}
 
       {tab === 'descAuto' && <DescuentosAutoEditor adminKey={key} />}
 
@@ -753,9 +737,9 @@ export default function Orders() {
 
       {tab === 'visitas' && <VisitasTab adminKey={key} />}
 
-      {tab === 'impuestos' && <ImpuestosTab adminKey={key} onIr={() => setTab('editar')} />}
+      {tab === 'impuestos' && <ImpuestosTab adminKey={key} onIr={irA} />}
 
-      {tab === 'editar' && <CatalogEditor adminKey={key} irA={subEditor} />}
+      {tab === 'editar' && <CatalogEditor adminKey={key} sub={subEditor} />}
 
       {tab === 'errores' && (
         <ErroresTab
@@ -774,6 +758,9 @@ export default function Orders() {
           cuando se lo piden, en vez de decir "te estoy llevando" sin moverse. */}
       <JarvisVoice adminKey={key} onNavegar={abrirSeccion} />
       </main>
+      </div>
+      </div>
+      <BarraDelPanel activa={activa} onElegir={irA} contadores={contadores} />
     </>
   );
 }

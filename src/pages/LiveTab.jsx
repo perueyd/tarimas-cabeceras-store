@@ -275,10 +275,10 @@ export default function LiveTab({ adminKey, onIr }) {
       {politicaDesfasada && (
         <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
           ⚠️ Tu política de privacidad publicada no menciona el registro del live. Antes de encenderlo, ve a{' '}
-          <button type="button" onClick={() => onIr?.('editar')} className="font-semibold underline">
-            Editar página
+          <button type="button" onClick={() => onIr?.('legal')} className="font-semibold underline">
+            Ajustes → Legal
           </button>{' '}
-          → Ajustes delicados → Legal y pulsa el botón para usar el texto recomendado.
+          y pulsa el botón para usar el texto recomendado.
         </div>
       )}
 
