@@ -68,8 +68,10 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
     // teléfono de 375px dejaba el texto apretado y el teclado tapaba el campo.
     // Se usa 100dvh (no vh) porque en el móvil la barra del navegador aparece
     // y desaparece: con vh el botón de enviar quedaba fuera de la pantalla.
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100vh-2.5rem)] sm:w-96 sm:rounded-2xl sm:border sm:border-gray-200 sm:shadow-2xl"
-         style={{ height: '100dvh', maxHeight: '100dvh' }}>
+    // Va en clases y no en `style`: el estilo en línea pisaba el alto de
+    // escritorio (600px) y la ventana medía toda la pantalla más el margen de
+    // abajo, así que el título quedaba cortado arriba (visto el 08/12/2026).
+    <div className="fixed inset-0 z-50 flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-white sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-96 sm:rounded-2xl sm:border sm:border-gray-200 sm:shadow-2xl">
       {/* Header */}
       <div className="flex flex-shrink-0 items-center justify-between bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
         <div className="min-w-0">
