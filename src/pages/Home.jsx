@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { useMeta } from '../lib/meta.js';
+import { recordarMedida } from '../lib/medidaElegida.js';
 
 export default function Home() {
   const { categories, products, storeConfig, sizes } = useCatalog();
@@ -56,6 +57,8 @@ export default function Home() {
     if (cat && cat !== 'todos') params.categoria = cat;
     if (med && med !== 'todas') params.plaza = med;
     setSearchParams(params);
+    // La medida del filtro es la que el cliente quiere ver en cada ficha que abra.
+    if (med && med !== 'todas') recordarMedida(med);
   }
   const selectTab = (id) => irA({ categoria: id });
 
