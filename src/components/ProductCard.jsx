@@ -55,7 +55,9 @@ export default function ProductCard({ product, sizeId = null }) {
               ? tamanoConPrecio
                 ? currencyFormatter.format(final)
                 : `Desde ${currencyFormatter.format(final)}`
-              : 'Precio por confirmar'}
+              : product.aMedida
+                ? 'Cotiza tu medida'
+                : 'Precio por confirmar'}
           </p>
           {discountPercent > 0 && original && (
             <p className="text-xs text-neutral-400 line-through">{currencyFormatter.format(original)}</p>

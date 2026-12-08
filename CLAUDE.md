@@ -122,6 +122,20 @@ infracción (Código Tributario, art. 174 num. 1). Por eso:
   ya tienen su boleta. La tienda sigue sin llamar al facturador.
 - Se imprime con `HojaImprimible` (una copia colgada de `<body>`).
 
+## Muebles en serie y personalizados: `src/lib/cotizar.js`
+
+Pedido del dueño, 08/12/2026. **Una ficha por modelo**, la medida se elige
+dentro (no una ficha por medida). La medida elegida se recuerda en la pestaña
+y queda en el enlace (`?tamano=`, `src/lib/medidaElegida.js`).
+
+- **En serie**: medidas fijas con precio, como las camas (Panel → Tamaños).
+- **Personalizado**: casilla «Se cotiza a medida» (`product.aMedida`). Sin
+  precios, NO muestra precio ni deja comprar: el cliente escribe ancho × alto ×
+  fondo y se abre WhatsApp con el mensaje escrito (`CotizarMedida.jsx`). Con
+  precios, se compra en esas medidas y además ofrece «¿Necesitas otra medida?».
+- Nunca se muestra un precio calculado que el dueño no haya fijado (Ley 29571);
+  el cobro rechaza igualmente lo que no tenga precio (`priceOrder`).
+
 ## «Mi garantía»: `/garantia` (`src/lib/garantia.js`)
 
 Pedido del dueño, 06/12/2026. Con el código del pedido el cliente ve, por

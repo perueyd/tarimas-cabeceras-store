@@ -15,6 +15,8 @@ import { resolveProductImage, useCatalog } from '../context/CatalogContext.jsx';
 import { datosDeProducto, useMeta } from '../lib/meta.js';
 import { trackAddToCart } from '../lib/analytics.js';
 import { getUnitPrice } from '../lib/pricing.js';
+import { seCotiza, soloSeCotiza } from '../lib/cotizar.js';
+import CotizarMedida from '../components/CotizarMedida.jsx';
 import { fotoDeGaleria, avisoDeVariante } from '../lib/variantesFoto.js';
 
 // La cámara de realidad aumentada pesa, y la mayoría de visitas no la abre.
@@ -345,6 +347,10 @@ export default function ProductDetail() {
   // llegue aquí (por un enlace del carrito, por ejemplo) va a su sitio.
   if (product.esServicio) return <Navigate to="/servicios" replace />;
 
+  // Mueble personalizado (src/lib/cotizar.js): sin ninguna medida con precio
+  // no se muestra precio ni se deja comprar; se cotiza por WhatsApp.
+  const soloCotizar = soloSeCotiza(product);
+
   function handleAddToCart() {
     // Se guarda la imagen ya resuelta para el color elegido, así el carrito
     // muestra la foto correcta (propia del color o base teñida).
@@ -390,7 +396,7 @@ export default function ProductDetail() {
       </button>
       {/* Compartir va junto a la foto: es donde el cliente decide "esto se
           lo mando a mi esposa", no al final de la página. */}
-      <BotonCompartir nombre={product.name} precio={currencyFormatter.format(unitPrice)} className="mt-2" />
+      <BotonCompartir nombre={product.name} precio={soloCotizar ? 'hecho a tu medida' : currencyFormatter.format(unitPrice)} className="mt-2" />
     </>
   );
 
@@ -423,9 +429,11 @@ export default function ProductDetail() {
           pasa a ser hija directa de la rejilla. En la computadora, como antes. */}
       <div className="mt-3 grid grid-cols-1 sm:mt-6 lg:grid-cols-2 lg:gap-10">
         <div className="contents lg:block">
+          {/* Un personalizado no: con el teclado abierto para escribir las
+              medidas, la foto fija tapaba medio formulario (08/12/2026). */}
           <div
-            className="sticky z-10 self-start bg-white pb-2 lg:static lg:pb-0"
-            style={{ top: alturaCabecera }}
+            className={`${soloCotizar ? '' : 'sticky'} z-10 self-start bg-white pb-2 lg:static lg:pb-0`}
+            style={soloCotizar ? undefined : { top: alturaCabecera }}
           >
           {/* El botón "Ver en grande" existe siempre, tiña la foto o no —
               solo cambia lo que hay ADENTRO (repintable o tal cual). */}
@@ -540,6 +548,9 @@ export default function ProductDetail() {
               )}
             </div>
           )}
+          {soloCotizar ? (
+            <p className="mt-4 text-lg font-semibold">Precio según tu medida</p>
+          ) : (
           <div className="mt-4 flex items-baseline gap-2">
             <p className="text-xl font-semibold">{currencyFormatter.format(unitPrice)}</p>
             {priceInfo?.discountPercent > 0 && (
@@ -555,8 +566,9 @@ export default function ProductDetail() {
               </>
             )}
           </div>
+          )}
           {/* Cuotas referenciales (informativo, no cobra en cuotas). */}
-          {storeConfig.cuotasNumero > 1 && unitPrice > 0 && (
+          {!soloCotizar && storeConfig.cuotasNumero > 1 && unitPrice > 0 && (
             <p className="mt-1 text-sm text-neutral-500">
               o {storeConfig.cuotasNumero} cuotas de{' '}
               <span className="font-medium text-neutral-700">
@@ -566,6 +578,7 @@ export default function ProductDetail() {
             </p>
           )}
 
+          {availableSizes.length > 0 && (
           <div className="mt-5">
             <p className="mb-2 text-sm font-medium text-neutral-700">
               <Paso n={numeroDe('tamano')} /> Tamaño
@@ -591,6 +604,7 @@ export default function ProductDetail() {
               ))}
             </div>
           </div>
+          )}
 
           {availableColors.length > 0 && (
             <div className="mt-5">
@@ -618,7 +632,8 @@ export default function ProductDetail() {
           )}
 
           {/* Opciones del producto: brazos, tipo de patas, tipo de botón... */}
-          {gruposVisibles.map((g) => {
+          {/* Un personalizado no muestra recargos: el detalle va en la cotización. */}
+          {!soloCotizar && gruposVisibles.map((g) => {
             // Grupo impuesto por otra elección (ej. al pedirla aérea, "sin
             // laterales" deja de ser una decisión). Se muestra igual, pero
             // bloqueado y diciendo por qué: esconderlo daría la sensación de
@@ -696,6 +711,10 @@ export default function ProductDetail() {
             );
           })}
 
+          {soloCotizar ? (
+            <CotizarMedida producto={product} color={colorElegido ? selectedColor?.label : undefined} whatsapp={storeConfig.whatsapp} />
+          ) : (
+          <>
           <div className="mt-5 flex items-center gap-3">
             <p className="text-sm font-medium text-neutral-700">Cantidad</p>
             <div className="flex items-center rounded-lg border border-neutral-300">
@@ -726,6 +745,11 @@ export default function ProductDetail() {
               Comprar ahora
             </button>
           </div>
+          {seCotiza(product) && (
+            <CotizarMedida producto={product} color={colorElegido ? selectedColor?.label : undefined} whatsapp={storeConfig.whatsapp} abierto={false} />
+          )}
+          </>
+          )}
 
           {/* En el celular, «Ver en mi pared» justo bajo los botones de compra:
               es la última duda antes de comprar (dueño, 28/11/2026). */}
@@ -763,8 +787,16 @@ export default function ProductDetail() {
                 {colorElegido && selectedColor?.label && (
                   <p className="truncate text-xs text-neutral-500">Color: {selectedColor.label}</p>
                 )}
-                <p className="text-base font-semibold">{currencyFormatter.format(unitPrice * qty)}</p>
+                <p className="text-base font-semibold">{soloCotizar ? 'Precio según tu medida' : currencyFormatter.format(unitPrice * qty)}</p>
               </div>
+              {soloCotizar ? (
+                <a
+                  href="#cotizar"
+                  className="rounded-lg bg-ink px-5 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
+                >
+                  Cotizar mi medida
+                </a>
+              ) : (
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -772,6 +804,7 @@ export default function ProductDetail() {
               >
                 {added ? 'Añadido ✓' : 'Añadir al carrito'}
               </button>
+              )}
             </div>
           </div>
 

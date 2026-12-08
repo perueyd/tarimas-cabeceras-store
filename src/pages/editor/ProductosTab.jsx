@@ -177,8 +177,9 @@ export function ProductosTab({ catalog, api, flash, adminKey }) {
   }
 
   // Un producto "incompleto" no debería publicarse: sin precio, sin color o sin foto.
+  // Un personalizado («Se cotiza a medida») puede ir sin precios: se cotiza.
   function estaIncompleto(p) {
-    return Object.keys(p.sizePricing || {}).length === 0
+    return (Object.keys(p.sizePricing || {}).length === 0 && !p.aMedida)
       || (p.availableColors || []).length === 0
       || !p.baseImage;
   }
@@ -741,8 +742,8 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
     // Un producto sin ningún precio por tamaño, o sin ningún color, rompe la
     // tienda (la tarjeta y la página del producto no tienen qué mostrar) —
     // se bloquea el guardado aquí para no dejarlo a medias.
-    if (Object.keys(p.sizePricing || {}).length === 0) {
-      alert('Agrega el precio de al menos un tamaño en "Precios por tamaño" antes de guardar.');
+    if (Object.keys(p.sizePricing || {}).length === 0 && !p.aMedida) {
+      alert('Agrega el precio de al menos un tamaño en "Precios por tamaño", o marca «Se cotiza a medida», antes de guardar.');
       return;
     }
     // Los colores solo hacen falta si la foto se repinta. Un colchón (o
@@ -966,6 +967,16 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
       </Seccion>
 
       <Seccion titulo="Precios y medidas por tamaño" defaultOpen>
+      {/* Mueble personalizado (src/lib/cotizar.js, pedido del dueño 08/12/2026). */}
+      <label className="mt-4 flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={Boolean(p.aMedida)} onChange={(e) => set('aMedida', e.target.checked)} />
+        Se cotiza a medida (mueble personalizado)
+      </label>
+      <p className="mt-1 pl-6 text-xs text-neutral-500">
+        El cliente escribe ancho, alto y fondo, y te llega por WhatsApp. <strong>Sin precios abajo</strong>, el
+        producto solo se cotiza: no muestra precio ni se puede comprar. <strong>Con precios</strong>, se compra
+        en esas medidas y además ofrece «¿Necesitas otra medida?».
+      </p>
       {/* Precios por tamaño: regular y de oferta */}
       <div className="mt-5">
         <p className="mb-1 text-sm font-medium text-neutral-700">Precios por tamaño (S/)</p>
