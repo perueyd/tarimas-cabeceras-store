@@ -45,6 +45,11 @@ export function urlOpinion(productId) {
 // nombre comercial, el que ve el cliente.
 export const NOMBRE_TIENDA = 'Corporación Agamenón';
 
+// Nombre del chat de clientes tal como lo ve el cliente (en el código se le
+// sigue llamando CHAT-ED). «CHAT-ED» venía de la marca anterior, que ya no se
+// muestra (decisión del 27/11/2026); se cambió el 08/12/2026.
+export const NOMBRE_ASISTENTE = 'Asistente Agamenón';
+
 // Logotipo si el panel no tiene ninguno guardado: el de las dos cumbres. Antes
 // el respaldo eran las letras «E|D» de la marca anterior (27/11/2026).
 export const LOGO_DE_FABRICA = '/logo.svg';

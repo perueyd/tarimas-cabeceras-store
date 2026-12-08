@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { NOMBRE_ASISTENTE } from '../data/sitio.js';
 
 // `messages` vive en el componente padre a propósito: este panel se desmonta
 // al cerrarlo, así que si el estado estuviera aquí la conversación se perdería
@@ -72,8 +73,10 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
       {/* Header */}
       <div className="flex flex-shrink-0 items-center justify-between bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
         <div className="min-w-0">
-          <h3 className="text-lg font-bold">🤖 CHAT-ED</h3>
-          <p className="text-xs text-blue-100">Respuesta inmediata</p>
+          <h3 className="text-lg font-bold">🤖 {NOMBRE_ASISTENTE}</h3>
+          {/* Que nadie crea que habla con una persona ni tome una respuesta como
+              promesa: lo que vale es lo que muestra el pago (Ley 29571, información veraz). */}
+          <p className="text-xs text-blue-100">Asistente virtual automático · Respuesta inmediata</p>
         </div>
         <div className="flex flex-shrink-0 items-center gap-1">
           {messages.length > 1 && (
@@ -173,7 +176,7 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
 
       {/* Footer */}
       <div className="bg-gray-100 px-4 py-2 text-xs text-gray-600 border-t flex-shrink-0">
-        Powered by IA Groq • Para cotizar: +51951278010
+        Respuestas automáticas con IA: el precio y el plazo finales son los de la página de pago. Para cotizar: +51951278010
       </div>
     </div>
   );
@@ -181,7 +184,7 @@ function ChatWidgetContent({ onClose, onMinimizar, messages, setMessages, reinic
 
 const SALUDO = {
   role: 'assistant',
-  content: '👋 Hola! Soy CHAT-ED, asistente de la tienda. ¿En qué puedo ayudarte?',
+  content: `👋 ¡Hola! Soy el ${NOMBRE_ASISTENTE}, un asistente virtual automático de la tienda. ¿En qué puedo ayudarte?`,
 };
 
 // La charla se guarda en el navegador para que recargar la página no la borre.
@@ -256,7 +259,7 @@ export default function ChatbotWidget() {
         >
           <span className="text-xl">💬</span>
           <span className="text-sm font-medium">
-            {ultimaRespuesta ? 'CHAT-ED respondió' : 'Seguir conversando'}
+            {ultimaRespuesta ? 'El asistente respondió' : 'Seguir conversando'}
           </span>
         </button>
       )}

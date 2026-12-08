@@ -92,11 +92,16 @@ La tienda y el facturador electrónico (repositorio `facturador-sunat`) son
 facturador ni guarda llaves suyas: el dueño emite cada boleta o factura desde
 el panel del facturador. No vuelvas a conectarlos sin que el dueño lo pida.
 
-- El checkout sigue pidiendo DNI o RUC (`src/lib/documento.js`) y la ficha del
+- El checkout sigue pidiendo DNI o RUC (`src/lib/documento.js`); para boleta
+  también carné de extranjería o pasaporte (`order.docIdentidad`, solo si no es
+  DNI; catálogo 06 de SUNAT, 08/12/2026) y la ficha del
   pedido los muestra con base, IGV y total, listos para copiar
   (`BloqueComprobante` en `src/pages/panel/PedidoCard.jsx`).
 - Yape y Plin son métodos separados (la boleta debe decir con cuál se pagó).
   `src/lib/metodosPago.js` mantiene válida la configuración antigua `yapePlin`.
+  Lo cobrado por Culqi se anota «Tarjeta (Culqi)» o «Yape (Culqi)» solo si la
+  respuesta de Culqi no deja dudas (`metodoDelCargo` en `api/_cobro.js`); si
+  no, «Tarjeta/Yape (Culqi)».
 - Los pagos (métodos, números, QR) se editan SOLO en la pestaña Pagos.
 
 **La constancia de pedido** (`src/components/Constancia.jsx`,
@@ -143,7 +148,10 @@ campos es cerrada (`pedidoParaTaller`) y `pruebas/taller.test.js` lo vigila.
 
 ## Los dos asistentes
 
-- **CHAT-ED** (`api/chatbot.js`) — público, para clientes. Conoce el catálogo
+- **CHAT-ED** (`api/chatbot.js`) — público, para clientes. El cliente lo ve como
+  «Asistente Agamenón» (`NOMBRE_ASISTENTE` en `src/data/sitio.js`, 08/12/2026) y
+  como asistente virtual AUTOMÁTICO: regla fija, vale aunque la personalidad
+  guardada diga otro nombre. Conoce el catálogo
   real vía `api/_bot-conocimiento.js`; el dueño edita su personalidad desde el
   panel. Nunca inventa precios.
 - **JARVIS** (`api/jarvis.js`) — solo admin, exige la clave. Ejecuta acciones de

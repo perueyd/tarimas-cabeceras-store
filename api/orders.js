@@ -13,6 +13,7 @@ import { avisarError } from './_alertas.js';
 import { leerDatosComprobante, revisarComprobante } from '../src/lib/documento.js';
 import { referidoValido } from '../src/lib/servicios.js';
 import { numeroDeComprobante } from '../src/lib/constancia.js';
+import { METODO_CULQI } from './_cobro.js';
 
 const ESTADOS_VALIDOS = ['Pago por verificar', 'Pagado', 'Entregado', 'Cancelado'];
 // 'Yape/Plin' queda solo para los pedidos antiguos: ahora se distinguen, porque
@@ -23,7 +24,7 @@ function adelantoDelPedido(montoFinal, storeConfig) {
   return adelanto > 0 ? { adelanto, saldo } : {};
 }
 
-const METODOS_VALIDOS = ['Yape', 'Plin', 'Transferencia bancaria', 'Tarjeta/Yape (Culqi)', 'Yape/Plin', 'Contra entrega'];
+const METODOS_VALIDOS = ['Yape', 'Plin', 'Transferencia bancaria', ...Object.values(METODO_CULQI), 'Yape/Plin', 'Contra entrega'];
 // Lo que puede mandar el pago para un pedido SIN cobro automático (el
 // Checkout usa estos mismos nombres). Antes se guardaba cualquier texto, y un
 // pedido sin pagar podía aparecer en el panel como «Tarjeta (Culqi)».
@@ -263,7 +264,7 @@ export default async function handler(req, res) {
       documento = leerDatosComprobante(b);
       if (!documento.docNumero) {
         const tipo = b.docTipo === 'factura' ? 'factura' : 'boleta';
-        return res.status(400).json({ error: revisarComprobante({ tipo, numero: s(b.docNumero, 15).trim(), razonSocial: s(b.razonSocial, 150) }) || 'Documento inválido.' });
+        return res.status(400).json({ error: revisarComprobante({ tipo, numero: s(b.docNumero, 15).trim(), razonSocial: s(b.razonSocial, 150), identidad: b.docIdentidad }) || 'Documento inválido.' });
       }
     }
 

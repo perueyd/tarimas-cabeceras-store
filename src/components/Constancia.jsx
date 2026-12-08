@@ -1,5 +1,6 @@
 import { LOGO_DE_FABRICA, NOMBRE_TIENDA, SITIO_URL, logoEsImagen, urlSeguimiento } from '../data/sitio.js';
 import { useCatalog } from '../context/CatalogContext.jsx';
+import { DOCUMENTOS_BOLETA, identidadDe } from '../lib/documento.js';
 import { separarIGV } from '../lib/igv.js';
 import { esLineaDeServicio } from '../lib/servicios.js';
 import { LEYENDA_CONSTANCIA, TITULO_CONSTANCIA } from '../lib/constancia.js';
@@ -107,7 +108,7 @@ export default function Constancia({ pedido }) {
         <Dato etiqueta="Estado">{pedido.estado}</Dato>
         <Dato etiqueta="Forma de pago">{pedido.metodo}</Dato>
         <Dato etiqueta="Cliente">{pedido.nombre}</Dato>
-        <Dato etiqueta={pedido.docTipo === 'factura' ? 'RUC' : 'DNI'}>{pedido.docNumero}</Dato>
+        <Dato etiqueta={pedido.docTipo === 'factura' ? 'RUC' : DOCUMENTOS_BOLETA[identidadDe(pedido.docIdentidad)]}>{pedido.docNumero}</Dato>
         <Dato etiqueta="Razón social">{pedido.razonSocial}</Dato>
         <Dato etiqueta="Teléfono">{pedido.telefono}</Dato>
         <Dato etiqueta="Entrega">{pedido.entrega}</Dato>
