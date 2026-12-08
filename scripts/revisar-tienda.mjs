@@ -83,7 +83,7 @@ await revisar('Hay productos de verdad (no los de ejemplo)', async () => {
 await revisar('Todos los productos visibles tienen precio', async () => {
   if (!catalogo) throw new Error('no se pudo leer el catálogo');
   const sinPrecio = catalogo.products
-    .filter((p) => !p.oculto)
+    .filter((p) => !p.oculto && !p.aMedida) // los personalizados se cotizan
     .filter((p) => !p.sizePricing || Object.values(p.sizePricing).every((v) => v == null))
     .map((p) => p.id);
   if (sinPrecio.length) throw new Error(`sin precio: ${sinPrecio.join(', ')}`);

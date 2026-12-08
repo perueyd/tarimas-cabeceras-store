@@ -91,3 +91,16 @@ test('el asistente usa el nombre nuevo y dice que es automático, aunque la pers
   assert.match(texto, /Te llamas «Asistente Agamenón», aunque arriba diga otro nombre/);
   assert.match(texto, /asistente virtual AUTOMÁTICO, no una persona/);
 });
+
+// Un mueble personalizado no tiene precio fijo: el asistente no puede
+// inventarle uno, tiene que mandar a cotizar (pedido del dueño, 08/12/2026).
+test('el asistente sabe que un personalizado se cotiza a medida', async () => {
+  db.set('catalog:products', JSON.stringify([
+    { id: 'ropero', category: 'roperos', name: 'Ropero Lima', aMedida: true, sizePricing: {} },
+    { id: 'escritorio', category: 'roperos', name: 'Escritorio', aMedida: true, sizePricing: { s: 300 } },
+  ]));
+  db.set('catalog:config', JSON.stringify({}));
+  const texto = await construirConocimiento();
+  assert.match(texto, /- Ropero Lima: SE COTIZA A MEDIDA/);
+  assert.match(texto, /- Escritorio: .*S\/ 300.*otras medidas: se cotizan por WhatsApp/);
+});

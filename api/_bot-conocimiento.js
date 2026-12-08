@@ -107,11 +107,13 @@ export function resumirProductos(products, sizes, categories = []) {
 
     // Precio de CADA medida, no un rango: con un rango el bot no podía
     // responder «¿cuánto cuesta la MILÁN en queen?» y mandaba a WhatsApp.
-    let precios = 'precio a consultar';
+    // Personalizado sin medidas fijas: se cotiza por WhatsApp (src/lib/cotizar.js).
+    let precios = p.aMedida ? 'SE COTIZA A MEDIDA: no tiene precio fijo; el cliente manda ancho, alto y fondo por WhatsApp' : 'precio a consultar';
     if (calculados.length) {
       precios = calculados
         .map((x) => `${etiqueta.get(x.sizeId) || x.sizeId} S/ ${x.final}${x.final < x.original ? ' (rebajado)' : ''}`)
         .join(' · ');
+      if (p.aMedida) precios += ' · otras medidas: se cotizan por WhatsApp';
     }
 
     const recargos = (Array.isArray(p.opciones) ? p.opciones : [])
