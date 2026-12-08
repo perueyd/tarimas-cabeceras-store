@@ -14,6 +14,7 @@ import Constancia from '../../components/Constancia.jsx';
 import HojaImprimible from '../../components/HojaImprimible.jsx';
 import { numeroDeComprobante, rutaDeConstancia } from '../../lib/constancia.js';
 import { calendarUrl } from './descargas.js';
+import { siguientePaso } from '../../lib/pedidos.js';
 
 // Campo "Referencia (WSP)" de cada pedido.
 //
@@ -180,6 +181,7 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
       ? `https://wa.me/${tel.startsWith('51') ? tel : '51' + tel}?text=${opinionMsg}`
       : null;
   const badge = COLOR_ESTADO[o.estado] || 'bg-neutral-100 text-neutral-700';
+  const paso = siguientePaso(o.estado);
 
   return (
     <div className={`rounded-xl border bg-white transition ${abierto ? 'border-neutral-300' : 'border-neutral-200'}`}>
@@ -222,6 +224,44 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
 
       {abierto && (
         <div className="border-t border-neutral-100 px-4 pb-4 pt-3">
+          {/* Lo que se hace con un pedido el 90 % de las veces, arriba y con
+              botones grandes para el dedo (pedido del dueño, 08/12/2026):
+              avanzar al siguiente estado y hablar con el cliente. Antes había
+              que bajar hasta un desplegable pequeño al final de la ficha. */}
+          {(paso || wa || tel) && (
+            <div className="mb-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {paso && (
+                <button
+                  type="button"
+                  onClick={() => onUpdate(o, { estado: paso.estado })}
+                  className={`col-span-2 min-h-[2.75rem] rounded-xl px-4 text-sm font-semibold text-white transition sm:col-span-1 ${
+                    paso.estado === 'Pagado' ? 'bg-green-600 hover:bg-green-700' : 'bg-sky-600 hover:bg-sky-700'
+                  }`}
+                >
+                  {paso.estado === 'Pagado' ? '✓ ' : '🚚 '}{paso.label}
+                </button>
+              )}
+              {wa && (
+                <a
+                  href={wa}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-[2.75rem] items-center justify-center rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  WhatsApp
+                </a>
+              )}
+              {tel && (
+                <a
+                  href={`tel:${tel.startsWith('51') && tel.length > 9 ? '+' + tel : tel}`}
+                  className="flex min-h-[2.75rem] items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 text-sm font-semibold hover:border-ink"
+                >
+                  Llamar
+                </a>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <p><span className="text-neutral-500">Teléfono:</span> {o.telefono || '—'}</p>
             <p><span className="text-neutral-500">Pagó con:</span> {o.metodo}</p>
@@ -342,11 +382,6 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
             >
               🧾 Constancia
             </button>
-            {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className="rounded-lg bg-[#25D366] px-3 py-1.5 font-medium text-white hover:opacity-90">
-                WhatsApp al cliente
-              </a>
-            )}
             {waOpinion && (
               <a
                 href={waOpinion}

@@ -1,5 +1,5 @@
 import EnlaceTaller from './panel/EnlaceTaller.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import BarraPanel, { TituloSeccion } from '../components/BarraPanel.jsx';
 import { Stars } from './ProductDetail.jsx';
@@ -16,6 +16,8 @@ import QueHacerHoy from '../components/QueHacerHoy.jsx';
 import ErroresTab from './ErroresTab.jsx';
 import { BarraDelPanel, HermanasEnMovil, MenuDelPanel } from '../components/NavPanel.jsx';
 import { esDelEditor, itemDe } from '../lib/navPanel.js';
+import { useAppDelPanel } from '../lib/appDelPanel.js';
+import BuscadorPanel from '../components/BuscadorPanel.jsx';
 import { NOMBRE_TIENDA } from '../data/sitio.js';
 import ImpuestosTab from './ImpuestosTab.jsx';
 import VisitasTab from './VisitasTab.jsx';
@@ -28,10 +30,11 @@ import { PedidoCard } from './panel/PedidoCard.jsx';
 import { ReclamoCard } from './panel/ReclamoCard.jsx';
 import { CLAVE_STORAGE, guardarClave, leerClaveGuardada } from './panel/sesion.js';
 import FiltroPedidos from './panel/FiltroPedidos.jsx';
-import { esVenta, filtrarPedidos } from '../lib/pedidos.js';
+import { buscarPedidos, compararSemanas, esVenta, filtrarPedidos } from '../lib/pedidos.js';
 
 
 export default function Orders() {
+  useAppDelPanel();
   const { currencyFormatter, getColorById, getSizeById, getProductById, storeConfig, products: catalogProducts = [] } = useCatalog();
   const [key, setKey] = useState(leerClaveGuardada);
   const [input, setInput] = useState('');
@@ -78,9 +81,17 @@ export default function Orders() {
   // pero el editor sigue siendo uno solo.
   const [subEditor, setSubEditor] = useState('productos');
 
+  // Cómo se abre la pantalla: con el formulario «nuevo» desplegado (atajos
+  // del Inicio) o con una búsqueda ya escrita (buscador). Se borra al ir a
+  // cualquier otro sitio: si no, al volver a Productos se volvería a abrir
+  // un producto vacío.
+  const [abrirCon, setAbrirCon] = useState(null); // { id, nuevo?, buscar? }
+  const [buscando, setBuscando] = useState(false);
+
   // Ir a cualquier pantalla por su nombre, sea del panel o del editor.
   // «editar» a secas (enlaces antiguos) lleva a Productos.
-  function irA(id) {
+  function irA(id, opciones = null) {
+    setAbrirCon(opciones ? { id, ...opciones } : null);
     if (esDelEditor(id)) {
       setSubEditor(id);
       setTab('editar');
@@ -92,7 +103,21 @@ export default function Orders() {
     window.scrollTo({ top: 0 });
   }
   const activa = tab === 'editar' ? subEditor : tab;
+  const cerrarBuscador = useCallback(() => setBuscando(false), []);
+
+  // «/» abre el buscador en la computadora (salvo escribiendo en un campo).
+  useEffect(() => {
+    const tecla = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      setBuscando(true);
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
   const [filtro, setFiltro] = useState('todos');
+  const [busqueda, setBusqueda] = useState('');
 
   // La ejecuta JARVIS cuando le piden abrir una parte del panel. Devuelve
   // false si la sección no existe, para que pueda decir "no encontré eso"
@@ -377,13 +402,14 @@ export default function Orders() {
   const hoy = new Date().toDateString();
   const ventasHoy = ventas.filter((o) => new Date(o.fecha).toDateString() === hoy).reduce((s, o) => s + (o.monto || 0), 0);
   const totalVentas = ventas.reduce((s, o) => s + (o.monto || 0), 0);
+  const semanas = compararSemanas(orders);
   const totalPorVerificar = porVerificar.reduce((s, o) => s + (o.monto || 0), 0);
   const promedioEstrellas = reviews.length
     ? (reviews.reduce((s, r) => s + r.estrellas, 0) / reviews.length).toFixed(1)
     : '—';
 
   const reclamosPendientes = reclamos.filter((r) => r.estado === 'Pendiente');
-  const visibles = filtrarPedidos(orders, filtro);
+  const visibles = buscarPedidos(filtrarPedidos(orders, filtro), busqueda);
   // Los números de los globos del menú (ver `aviso` en src/lib/navPanel.js).
   const contadores = {
     porVerificar: porVerificar.length,
@@ -398,7 +424,19 @@ export default function Orders() {
     <>
       {/* La cabecera del panel sustituye a la de la tienda, que aquí solo
           estorbaba: llevaba carrito de compras y enlaces de catálogo. */}
-      <BarraPanel branding={storeConfig?.branding} onSalir={salir} />
+      <BarraPanel branding={storeConfig?.branding} onSalir={salir} onBuscar={() => setBuscando(true)} />
+      <BuscadorPanel
+        abierto={buscando}
+        onCerrar={cerrarBuscador}
+        pedidos={orders}
+        productos={catalogProducts}
+        currencyFormatter={currencyFormatter}
+        onElegir={(tipo, cosa) => {
+          if (tipo === 'pedido') { setFiltro('todos'); setBusqueda(cosa.code); irA('pedidos'); }
+          else if (tipo === 'producto') irA('productos', { buscar: cosa.name });
+          else irA(cosa.id);
+        }}
+      />
 
       {/* Menú a la izquierda en la computadora; en el celular, barra abajo
           (BarraDelPanel) y espacio al final para que no tape lo último. */}
@@ -447,14 +485,10 @@ export default function Orders() {
 
       {tab === 'resumen' && (
         <>
-        {/* Las cifras solo en el inicio: antes salían encima de TODAS las
-            pantallas y en el celular empujaban hacia abajo lo que se buscaba. */}
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Ventas confirmadas" value={currencyFormatter.format(totalVentas)} sub={`${ventas.length} pedido${ventas.length !== 1 ? 's' : ''}`} />
-          <StatCard label="Por verificar" value={currencyFormatter.format(totalPorVerificar)} sub={`${porVerificar.length} pedido${porVerificar.length !== 1 ? 's' : ''}`} accent={porVerificar.length > 0} />
-          <StatCard label="Ventas de hoy" value={currencyFormatter.format(ventasHoy)} sub={new Date().toLocaleDateString('es-PE')} />
-          <StatCard label="Calificación" value={`★ ${promedioEstrellas}`} sub={`${reviews.length} reseña${reviews.length !== 1 ? 's' : ''}`} />
-        </div>
+        {/* Primero lo que hay que hacer; después los atajos y las cifras
+            (pedido del dueño, 08/12/2026). Las cifras solo salen aquí: antes
+            iban encima de TODAS las pantallas y en el celular empujaban hacia
+            abajo lo que se buscaba. */}
         <QueHacerHoy
           orders={orders}
           reviews={reviews}
@@ -466,6 +500,45 @@ export default function Orders() {
           currencyFormatter={currencyFormatter}
           onIr={irA}
         />
+
+        <div className="mb-6 grid grid-cols-3 gap-2">
+          <Atajo onClick={() => irA('productos', { nuevo: true })}>+ Producto</Atajo>
+          <Atajo onClick={() => irA('promos', { nuevo: true })}>+ Cupón</Atajo>
+          <Atajo href="/">Ver tienda ↗</Atajo>
+        </div>
+
+        <div className="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label="Ventas de hoy"
+            value={currencyFormatter.format(ventasHoy)}
+            sub={new Date().toLocaleDateString('es-PE')}
+            onClick={() => { setFiltro('todos'); irA('pedidos'); }}
+          />
+          <StatCard
+            label="Últimos 7 días"
+            value={currencyFormatter.format(semanas.estaSemana)}
+            sub={textoDeCambio(semanas)}
+            tono={semanas.cambio > 0 ? 'sube' : semanas.cambio < 0 ? 'baja' : undefined}
+            onClick={() => { setFiltro('todos'); irA('pedidos'); }}
+          />
+          <StatCard
+            label="Por verificar"
+            value={currencyFormatter.format(totalPorVerificar)}
+            sub={`${porVerificar.length} pedido${porVerificar.length !== 1 ? 's' : ''}`}
+            accent={porVerificar.length > 0}
+            onClick={() => { setFiltro('pendientes'); irA('pedidos'); }}
+          />
+          <StatCard
+            label="Calificación"
+            value={`★ ${promedioEstrellas}`}
+            sub={`${reviews.length} reseña${reviews.length !== 1 ? 's' : ''}`}
+            onClick={() => irA('resenas')}
+          />
+        </div>
+        <p className="mb-6 text-xs text-neutral-500">
+          Ventas confirmadas desde el inicio: <strong className="text-ink">{currencyFormatter.format(totalVentas)}</strong>{' '}
+          ({ventas.length} pedido{ventas.length !== 1 ? 's' : ''})
+        </p>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <GraficaVentasPorDia orders={orders} currencyFormatter={currencyFormatter} />
           <GraficaVentasPorProducto orders={orders} currencyFormatter={currencyFormatter} />
@@ -477,12 +550,22 @@ export default function Orders() {
       {tab === 'pedidos' && (
         <>
           <EnlaceTaller clavePanel={key} />
+          {/* Buscar al cliente que está escribiendo por WhatsApp sin bajar
+              por toda la lista. Busca dentro del filtro elegido. */}
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por nombre, código, teléfono o DNI"
+            aria-label="Buscar pedido"
+            className="mb-3 w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-ink"
+          />
           <FiltroPedidos pedidos={orders} filtro={filtro} onElegir={setFiltro} />
 
           <div className="space-y-4">
             {visibles.length === 0 && (
               <p className="rounded-lg border border-neutral-200 bg-white px-4 py-8 text-center text-neutral-500">
-                No hay pedidos en este filtro.
+                {busqueda.trim() ? 'Ningún pedido coincide con la búsqueda.' : 'No hay pedidos en este filtro.'}
               </p>
             )}
             {visibles.map((o) => (
@@ -722,7 +805,7 @@ export default function Orders() {
       {/* Estas dos pantallas ya existían pero no estaban enlazadas en ningún
           lado, así que no había forma de crear un código que el checkout
           reconociera: es la única UI que escribe en 'promo:codes'. */}
-      {tab === 'promos' && <PromoEditor adminKey={key} />}
+      {tab === 'promos' && <PromoEditor key={JSON.stringify(abrirCon)} adminKey={key} nuevo={abrirCon?.id === 'promos' && Boolean(abrirCon.nuevo)} />}
       {tab === 'live' && <LiveTab adminKey={key} onIr={irA} />}
 
       {tab === 'descAuto' && <DescuentosAutoEditor adminKey={key} />}
@@ -739,7 +822,7 @@ export default function Orders() {
 
       {tab === 'impuestos' && <ImpuestosTab adminKey={key} onIr={irA} />}
 
-      {tab === 'editar' && <CatalogEditor adminKey={key} sub={subEditor} />}
+      {tab === 'editar' && <CatalogEditor key={JSON.stringify(abrirCon)} adminKey={key} sub={subEditor} nuevo={abrirCon?.id === subEditor && Boolean(abrirCon.nuevo)} buscar={abrirCon?.id === subEditor ? abrirCon.buscar : undefined} />}
 
       {tab === 'errores' && (
         <ErroresTab
@@ -818,17 +901,39 @@ const SECCIONES_VALIDAS = new Set([
 // número crece. `accent` marca la única tarjeta que pide acción — dinero
 // esperando a que lo confirmes — y solo se tiñe cuando hay algo, porque un
 // aviso permanente deja de avisar.
-function StatCard({ label, value, sub, accent = false }) {
+function StatCard({ label, value, sub, accent = false, tono, onClick }) {
+  // Se toca para ir a lo que cuenta: «Por verificar» abre esos pedidos.
   return (
-    <div
-      className={`rounded-xl border p-4 transition ${
-        accent ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-xl border p-4 text-left transition hover:shadow-sm ${
+        accent ? 'border-amber-300 bg-amber-50 hover:border-amber-400' : 'border-neutral-200 bg-white hover:border-neutral-400'
       }`}
     >
       <p className={`text-xs font-medium ${accent ? 'text-amber-800' : 'text-neutral-500'}`}>{label}</p>
       <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs text-neutral-500">{sub}</p>
-    </div>
+      <p className={`mt-0.5 text-xs ${tono === 'sube' ? 'font-medium text-green-700' : tono === 'baja' ? 'font-medium text-red-600' : 'text-neutral-500'}`}>
+        {sub}
+      </p>
+    </button>
+  );
+}
+
+// «↑ 20 % más que la semana anterior», o una frase si no hay con qué comparar.
+function textoDeCambio({ cambio, semanaAnterior }) {
+  if (cambio === null) return semanaAnterior > 0 ? '' : 'Sin ventas la semana anterior';
+  if (cambio === 0) return 'Igual que la semana anterior';
+  return `${cambio > 0 ? '↑' : '↓'} ${Math.abs(cambio)} % ${cambio > 0 ? 'más' : 'menos'} que la semana anterior`;
+}
+
+// Un botón de acceso directo del Inicio.
+function Atajo({ onClick, href, children }) {
+  const clase = 'flex min-h-[2.75rem] items-center justify-center rounded-xl border border-neutral-200 bg-white px-2 text-sm font-medium text-ink transition hover:border-ink';
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={clase}>{children}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={clase}>{children}</button>
   );
 }
 

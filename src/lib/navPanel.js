@@ -1,3 +1,5 @@
+import { buscarPedidos } from './pedidos.js';
+
 // El mapa del panel: qué secciones hay y qué lleva cada una.
 //
 // POR QUÉ: el dueño dijo que el panel estaba «muy desordenado» (diciembre de
@@ -57,7 +59,7 @@ export const SECCIONES = [
     label: 'Productos',
     icono: 'caja',
     items: [
-      { id: 'productos', label: 'Productos y precios', aviso: 'productos' },
+      { id: 'productos', label: 'Productos y precios', aviso: 'productos', claves: 'precio fotos' },
       { id: 'stock', label: 'Stock' },
       { id: 'categorias', label: 'Categorías' },
       { id: 'colores', label: 'Colores' },
@@ -73,7 +75,7 @@ export const SECCIONES = [
     icono: 'etiqueta',
     items: [
       { id: 'ofertas', label: 'Ofertas' },
-      { id: 'promos', label: 'Códigos de descuento' },
+      { id: 'promos', label: 'Códigos de descuento', claves: 'cupon' },
       { id: 'descAuto', label: 'Descuentos automáticos' },
       { id: 'live', label: 'Live' },
       { id: 'historial', label: 'Historial de códigos' },
@@ -96,7 +98,7 @@ export const SECCIONES = [
     label: 'Mi página',
     icono: 'pantalla',
     items: [
-      { id: 'branding', label: 'Logo y colores' },
+      { id: 'branding', label: 'Logo y colores', claves: 'marca contacto correo pie' },
       { id: 'portada', label: 'Página principal' },
       { id: 'vitrina', label: 'Vitrina animada' },
       { id: 'garantias', label: 'Garantías de portada' },
@@ -108,13 +110,13 @@ export const SECCIONES = [
     label: 'Ajustes',
     icono: 'engranaje',
     items: [
-      { id: 'config', label: 'Datos de la tienda' },
-      { id: 'pagos', label: 'Pagos' },
-      { id: 'entrega', label: 'Entrega' },
+      { id: 'config', label: 'Datos de la tienda', claves: 'whatsapp telefono ruc cuotas' },
+      { id: 'pagos', label: 'Pagos', claves: 'yape plin tarjeta culqi transferencia qr' },
+      { id: 'entrega', label: 'Entrega', claves: 'envio delivery plazo reparto horario' },
       { id: 'encuesta', label: 'Encuesta' },
-      { id: 'chatbot', label: 'Entrenar asistente' },
+      { id: 'chatbot', label: 'Entrenar asistente', claves: 'chat bot' },
       { id: 'respaldos', label: 'Copias de seguridad' },
-      { id: 'legal', label: 'Legal' },
+      { id: 'legal', label: 'Legal', claves: 'terminos privacidad politica' },
       { id: 'integraciones', label: 'Integraciones' },
       { id: 'security', label: 'Seguridad' },
       { id: 'errores', label: 'Errores', aviso: 'errores', urgente: true },
@@ -169,4 +171,30 @@ export function urgentesFueraDeAtajos(contadores) {
     }
   }
   return total;
+}
+
+const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * El buscador del panel: una sola caja que encuentra pantallas («pagos»,
+ * «yape»), pedidos (código, nombre, teléfono, DNI) y productos (nombre).
+ * Pedido del dueño, 08/12/2026: con siete secciones, a veces no sabía en
+ * cuál estaba lo que buscaba.
+ *
+ * Como mucho cinco de cada tipo: es para ir rápido, no para listar.
+ */
+export function buscarEnPanel(texto, { pedidos = [], productos = [] } = {}) {
+  const q = sinTildes(texto).trim();
+  if (q.length < 2) return { pantallas: [], pedidos: [], productos: [] };
+  const pantallas = [];
+  for (const s of SECCIONES) {
+    for (const i of s.items) {
+      if (sinTildes(`${i.label} ${s.label} ${i.claves || ''}`).includes(q)) pantallas.push({ ...i, seccion: s.label });
+    }
+  }
+  return {
+    pantallas: pantallas.slice(0, 5),
+    pedidos: buscarPedidos(pedidos, texto).slice(0, 5),
+    productos: productos.filter((p) => !p.esServicio && sinTildes(p.name).includes(q)).slice(0, 5),
+  };
 }

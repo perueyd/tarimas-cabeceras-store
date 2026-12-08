@@ -73,3 +73,76 @@ export function filtrarPedidos(pedidos = [], filtro) {
   const estado = FILTROS_PEDIDO.find((f) => f.id === filtro)?.estado;
   return estado ? pedidos.filter((p) => p.estado === estado) : pedidos;
 }
+
+// El paso que toca después en un pedido, para el botón grande de su ficha.
+//
+// POR QUÉ: en el celular, confirmar un pago era abrir un desplegable pequeño
+// y elegir «Pagado» entre cuatro estados (pedido del dueño, 08/12/2026). Lo
+// normal es avanzar un paso: verificar → pagado → entregado. Los demás
+// cambios (cancelar, volver atrás) siguen en el desplegable.
+const SIGUIENTE = {
+  'Pago por verificar': { estado: 'Pagado', label: 'Confirmar pago' },
+  Pagado: { estado: 'Entregado', label: 'Marcar entregado' },
+};
+
+export function siguientePaso(estado) {
+  return SIGUIENTE[estado] || null;
+}
+
+// Quita tildes y mayúsculas para que «jose» encuentre a «José».
+function normalizar(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Busca pedidos por código, nombre, teléfono o documento.
+ *
+ * Con cientos de pedidos, encontrar el del cliente que está escribiendo por
+ * WhatsApp era bajar y bajar. El teléfono se compara solo por sus cifras:
+ * el cliente escribe «987 654 321» y el pedido guarda «+51987654321».
+ */
+export function buscarPedidos(pedidos = [], texto = '') {
+  const q = normalizar(texto).trim();
+  if (!q) return pedidos;
+  const cifras = q.replace(/\D/g, '');
+  return pedidos.filter((p) => {
+    if (normalizar(p.code).includes(q) || normalizar(p.nombre).includes(q)) return true;
+    if (normalizar(p.razonSocial).includes(q)) return true;
+    if (cifras.length >= 4) {
+      const tel = String(p.telefono || '').replace(/\D/g, '');
+      if (tel.includes(cifras) || String(p.docNumero || '').includes(cifras)) return true;
+    }
+    return false;
+  });
+}
+
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Ventas de los últimos 7 días contra los 7 anteriores, para el Inicio
+ * (pedido del dueño, 08/12/2026: «¿vendo más o menos que la semana pasada?»).
+ *
+ * Son siete días corridos hacia atrás desde ahora, no «semana de lunes a
+ * domingo»: así un lunes por la mañana no compara medio día contra una
+ * semana entera. Se suma en céntimos para que no aparezcan decimales sueltos.
+ *
+ * `cambio` es el porcentaje redondeado, o null si la semana anterior no tuvo
+ * ventas (no se puede decir «infinitamente más»).
+ */
+export function compararSemanas(pedidos = [], ahora = Date.now()) {
+  let esta = 0;
+  let anterior = 0;
+  for (const p of pedidos) {
+    if (!esVenta(p)) continue;
+    const t = new Date(p.fecha).getTime();
+    if (!Number.isFinite(t) || t > ahora) continue;
+    const centimos = Math.round((Number(p.monto) || 0) * 100);
+    if (t > ahora - 7 * DIA_MS) esta += centimos;
+    else if (t > ahora - 14 * DIA_MS) anterior += centimos;
+  }
+  const cambio = anterior > 0 ? Math.round(((esta - anterior) / anterior) * 100) : null;
+  return { estaSemana: esta / 100, semanaAnterior: anterior / 100, cambio };
+}
