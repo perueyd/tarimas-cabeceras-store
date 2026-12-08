@@ -12,12 +12,14 @@ function generarCodigo() {
   return `PROMO-${sufijo}`;
 }
 
-export default function PromoEditor({ adminKey }) {
+// `nuevo`: llega desde el atajo «+ Nuevo cupón» del Inicio y abre el
+// formulario vacío directamente.
+export default function PromoEditor({ adminKey, nuevo = false }) {
   const { currencyFormatter } = useCatalog();
   const [codes, setCodes] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [editando, setEditando] = useState(null);
+  const [editando, setEditando] = useState(() => (nuevo ? { ...CODIGO_VACIO } : null));
 
   async function cargar() {
     setLoading(true);

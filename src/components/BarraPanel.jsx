@@ -9,7 +9,7 @@ import { LOGO_DE_FABRICA, logoEsImagen, NOMBRE_TIENDA } from '../data/sitio.js';
 // Esta dice tres cosas y ninguna más: dónde estás, cómo ver tu tienda, y cómo
 // salir. Una herramienta de trabajo se usa muchas horas, así que cuanto menos
 // ocupe la cabecera, más sitio queda para lo que importa.
-export default function BarraPanel({ branding = {}, onSalir }) {
+export default function BarraPanel({ branding = {}, onSalir, onBuscar }) {
   // El mismo logotipo que la tienda: si es un dibujo se enseña tal cual, si
   // son letras van dentro del cuadrado oscuro de siempre.
   const logo = branding.logo || LOGO_DE_FABRICA;
@@ -34,13 +34,27 @@ export default function BarraPanel({ branding = {}, onSalir }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {onBuscar && (
+            <button
+              type="button"
+              onClick={onBuscar}
+              aria-label="Buscar en el panel"
+              title="Buscar (tecla /)"
+              className="flex items-center gap-2 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-sm text-neutral-500 transition hover:border-neutral-400 hover:text-ink sm:mr-2 sm:w-56"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+              </svg>
+              <span className="hidden sm:inline">Buscar…</span>
+            </button>
+          )}
           {/* Se abre en otra pestaña a propósito: mirar la tienda no debería
               costar perder dónde estabas en el panel. */}
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg px-3 py-1.5 text-sm text-neutral-600 transition hover:bg-neutral-100 hover:text-ink"
+            className="hidden rounded-lg px-3 py-1.5 text-sm text-neutral-600 transition hover:bg-neutral-100 hover:text-ink sm:inline-block"
           >
             Ver tienda ↗
           </a>

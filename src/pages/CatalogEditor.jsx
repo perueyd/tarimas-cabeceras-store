@@ -21,7 +21,7 @@ import { ConfigTab, EncuestaTab, FaqTab, LegalTab } from './editor/TextosTab.jsx
 // Qué pantalla se ve (`sub`) lo decide el panel: cada una tiene su sitio en
 // el menú del panel (src/lib/navPanel.js). Antes el editor llevaba su propio
 // menú de pestañas DENTRO del menú del panel, y el dueño se perdía.
-export default function CatalogEditor({ adminKey, sub = 'productos' }) {
+export default function CatalogEditor({ adminKey, sub = 'productos', nuevo = false, buscar }) {
   const catalog = useCatalog();
   // Sube cada vez que se guarda algo: la vista previa lo usa para refrescarse.
   const [guardadoToken, setGuardadoToken] = useState(0);
@@ -89,7 +89,7 @@ export default function CatalogEditor({ adminKey, sub = 'productos' }) {
       )}
 
       {sub === 'branding' && <BrandingTab catalog={catalog} api={api} flash={flash} />}
-      {sub === 'productos' && <ProductosTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} />}
+      {sub === 'productos' && <ProductosTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} nuevo={nuevo} buscar={buscar} />}
       {sub === 'stock' && <StockTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'categorias' && <CategoriasTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'servicios' && <ServiciosTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} />}

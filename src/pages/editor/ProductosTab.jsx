@@ -12,6 +12,8 @@ import { useState } from 'react';
 import EditorZonasColor from '../../components/EditorZonasColor.jsx';
 import { BorrarFoto, Field, Seccion, UploadButton, useReordenar, useReordenarScopes } from './comunes.jsx';
 import { separarIGV } from '../../lib/igv.js';
+import MenuAcciones from './MenuAcciones.jsx';
+import PrecioRapido from './PrecioRapido.jsx';
 
 // Un producto recién creado, con todos sus campos vacíos.
 //
@@ -43,14 +45,22 @@ const PRODUCTO_VACIO = {
   gallery: [],
 };
 
-export function ProductosTab({ catalog, api, flash, adminKey }) {
-  const [editando, setEditando] = useState(null); // producto en edición, o null
-  const [busqueda, setBusqueda] = useState('');
+// `nuevo`: llega desde el atajo «+ Nuevo producto» del Inicio y abre el
+// formulario vacío directamente.
+export function ProductosTab({ catalog, api, flash, adminKey, nuevo = false, buscar = '' }) {
+  // producto en edición, o null
+  const [editando, setEditando] = useState(() => (nuevo ? { ...PRODUCTO_VACIO, specs: [], availableColors: [] } : null));
+  const [busqueda, setBusqueda] = useState(buscar); // el buscador del panel puede traerla escrita
   const [seleccion, setSeleccion] = useState(() => new Set());
   const [ultimoIdx, setUltimoIdx] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [vista, setVista] = useState('lista'); // 'lista' | 'mosaico'
   const [catFiltro, setCatFiltro] = useState('todos'); // filtrar por categoría
+  const [preciosDe, setPreciosDe] = useState(null); // producto con «Cambiar precios» abierto
+
+  function abrirFicha(p) {
+    setEditando({ ...p, specs: Object.entries(p.specs || {}).map(([label, value]) => ({ label, value })) });
+  }
 
   // Filtro por nombre o categoría (sin tildes/mayúsculas).
   const normaliza = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -246,7 +256,9 @@ export function ProductosTab({ catalog, api, flash, adminKey }) {
             <input type="checkbox" checked={todosSeleccionados} onChange={seleccionarTodo} />
             Seleccionar todo
           </label>
-          <span className="text-xs text-neutral-400">
+          {/* La explicación solo en la computadora: en el celular no hay
+              Shift ni ratón y ocupaba dos líneas encima de los productos. */}
+          <span className={`text-xs text-neutral-400 ${seleccion.size > 0 ? '' : 'hidden sm:inline'}`}>
             {seleccion.size > 0
               ? `${seleccion.size} seleccionado(s)`
               : `Marca las casillas (Shift = rango) para borrar. Arrastra ${vista === 'mosaico' ? 'una tarjeta' : 'una fila'} para reordenar dentro de lo que ves.`}
@@ -292,19 +304,20 @@ export function ProductosTab({ catalog, api, flash, adminKey }) {
           return (
             <div
               key={p.id}
-              {...orden.props(i)}
-              // En el celular, foto + nombre + precio arriba y los botones debajo:
-              // en una sola fila los botones ocupaban todo el ancho y el nombre
-              // del producto desaparecía (dueño, 28/11/2026).
-              className={`flex cursor-move select-none flex-col gap-3 rounded-lg border p-3 transition sm:flex-row sm:items-center sm:justify-between sm:p-4 ${
+              // Mientras se cambian los precios la fila no se arrastra: si no,
+              // al tocar un campo se empezaba a mover el producto.
+              {...(preciosDe === p.id ? {} : orden.props(i))}
+              className={`cursor-move select-none rounded-lg border p-3 transition sm:p-4 ${
                 orden.arrastrando === i ? 'opacity-40' : ''
               } ${orden.encima === i && orden.arrastrando !== i ? 'ring-2 ring-sky-400' : ''} ${
                 sel ? 'border-ink bg-neutral-100 ring-2 ring-ink' : 'border-neutral-200 bg-white'
               }`}
               title="Arrastra para reordenar dentro de lo que ves"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-6 shrink-0 text-center text-xs font-medium text-neutral-400">{i + 1}</span>
+              {/* Foto, nombre y precio a la izquierda; a la derecha solo lo que
+                  se usa a diario (precios y editar) y un «⋮» con el resto. */}
+              <div className="flex items-center gap-3">
+                <span className="hidden w-6 shrink-0 text-center text-xs font-medium text-neutral-400 sm:block">{i + 1}</span>
                 <input
                   type="checkbox"
                   checked={sel}
@@ -317,67 +330,70 @@ export function ProductosTab({ catalog, api, flash, adminKey }) {
                   }}
                   className="shrink-0 cursor-pointer"
                   title="Seleccionar (Shift = rango)"
+                  aria-label={`Seleccionar ${p.name}`}
                 />
                 {p.baseImage ? (
                   <img src={p.baseImage} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-md bg-neutral-100 object-cover" />
                 ) : (
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-300">🖼️</span>
                 )}
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                    <span className="truncate">{p.name}</span>
-                    {p.oculto && <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] font-medium text-neutral-600">Oculto</span>}
-                    {incompleto && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">Incompleto</span>}
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{p.name}</p>
                   <p className="truncate text-xs text-neutral-500">
-                    {catalog.categories.find((c) => c.id === p.category)?.label || p.category} · Desde {catalog.currencyFormatter.format(min)}
+                    {p.aMedida && !min ? 'Se cotiza a medida' : (
+                      // Tocar el precio lo cambia: en el celular no hay sitio
+                      // para un botón «Precios» aparte.
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setPreciosDe(preciosDe === p.id ? null : p.id); }}
+                        className="underline decoration-dotted underline-offset-2 hover:text-ink"
+                        title="Cambiar precios"
+                      >
+                        Desde {catalog.currencyFormatter.format(min)} ✎
+                      </button>
+                    )}
+                    <span className="hidden sm:inline"> · {catalog.categories.find((c) => c.id === p.category)?.label || p.category}</span>
                   </p>
+                  {(p.oculto || incompleto) && (
+                    <p className="mt-1 flex flex-wrap gap-1">
+                      {p.oculto && <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] font-medium text-neutral-600">Oculto</span>}
+                      {incompleto && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">Incompleto</span>}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5 text-xs sm:gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setPreciosDe(preciosDe === p.id ? null : p.id); }}
+                    aria-expanded={preciosDe === p.id}
+                    className="hidden h-9 rounded-lg border border-neutral-300 bg-white px-3 hover:border-ink sm:block"
+                  >
+                    Precios
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); abrirFicha(p); }}
+                    className="h-9 rounded-lg border border-neutral-300 bg-white px-3 font-medium hover:border-ink"
+                  >
+                    Editar
+                  </button>
+                  <MenuAcciones
+                    etiqueta={`Más acciones de ${p.name}`}
+                    acciones={[
+                      { label: 'Cambiar precios', onClick: () => setPreciosDe(p.id) },
+                      { label: 'Ver en la tienda', onClick: () => window.open(`/producto/${p.id}`, '_blank', 'noopener') },
+                      { label: p.oculto ? 'Mostrar en la tienda' : 'Ocultar de la tienda', onClick: () => toggleOculto(p) },
+                      { label: 'Duplicar', onClick: () => duplicar(p) },
+                      ...(i > 0 ? [{ label: 'Subir un puesto', onClick: () => mover(p.id, -1) }] : []),
+                      ...(i < visibles.length - 1 ? [{ label: 'Bajar un puesto', onClick: () => mover(p.id, 1) }] : []),
+                      { label: 'Eliminar', onClick: () => eliminar(p), peligro: true },
+                    ]}
+                  />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs sm:shrink-0 sm:justify-end sm:gap-2">
-                <span className="flex gap-2 sm:flex-col sm:gap-0">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); mover(p.id, -1); }}
-                    className="leading-none text-neutral-400 hover:text-ink"
-                    title="Subir"
-                  >▲</button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); mover(p.id, 1); }}
-                    className="leading-none text-neutral-400 hover:text-ink"
-                    title="Bajar"
-                  >▼</button>
-                </span>
-                <a
-                  href={`/producto/${p.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="rounded-lg border border-neutral-300 px-2.5 py-1 hover:border-ink sm:px-3 sm:py-1.5"
-                >
-                  Ver
-                </a>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditando({
-                      ...p,
-                      specs: Object.entries(p.specs || {}).map(([label, value]) => ({ label, value })),
-                    });
-                  }}
-                  className="rounded-lg border border-neutral-300 px-2.5 py-1 hover:border-ink sm:px-3 sm:py-1.5"
-                >
-                  Editar
-                </button>
-                <button onClick={(e) => { e.stopPropagation(); duplicar(p); }} className="rounded-lg border border-neutral-300 px-2.5 py-1 hover:border-ink sm:px-3 sm:py-1.5">
-                  Duplicar
-                </button>
-                <button onClick={(e) => { e.stopPropagation(); toggleOculto(p); }} className="rounded-lg border border-neutral-300 px-2.5 py-1 hover:border-ink sm:px-3 sm:py-1.5">
-                  {p.oculto ? 'Mostrar' : 'Ocultar'}
-                </button>
-                <button onClick={(e) => { e.stopPropagation(); eliminar(p); }} className="rounded-lg border border-red-200 px-2.5 py-1 text-red-600 hover:bg-red-50 sm:px-3 sm:py-1.5">
-                  Eliminar
-                </button>
-              </div>
+              {preciosDe === p.id && (
+                <PrecioRapido producto={p} catalog={catalog} api={api} flash={flash} onCerrar={() => setPreciosDe(null)} />
+              )}
             </div>
           );
         })}
@@ -430,22 +446,22 @@ export function ProductosTab({ catalog, api, flash, adminKey }) {
                 <div className="p-2">
                   <p className="truncate text-sm font-medium" title={p.name}>{p.name}</p>
                   <p className="truncate text-xs text-neutral-500">Desde {catalog.currencyFormatter.format(min)}</p>
-                  <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
+                  <div className="mt-2 flex items-center gap-1.5 text-xs">
                     <button
-                      onClick={(e) => { e.stopPropagation(); setEditando({ ...p, specs: Object.entries(p.specs || {}).map(([label, value]) => ({ label, value })) }); }}
-                      className="rounded border border-neutral-300 px-2 py-1 hover:border-ink"
+                      onClick={(e) => { e.stopPropagation(); abrirFicha(p); }}
+                      className="h-9 flex-1 rounded-lg border border-neutral-300 px-2 font-medium hover:border-ink"
                     >
                       Editar
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); toggleOculto(p); }} className="rounded border border-neutral-300 px-2 py-1 hover:border-ink">
-                      {p.oculto ? 'Mostrar' : 'Ocultar'}
-                    </button>
-                    <button onClick={(e) => { e.stopPropagation(); duplicar(p); }} className="rounded border border-neutral-300 px-2 py-1 hover:border-ink">
-                      Duplicar
-                    </button>
-                    <button onClick={(e) => { e.stopPropagation(); eliminar(p); }} className="rounded border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50">
-                      Eliminar
-                    </button>
+                    <MenuAcciones
+                      etiqueta={`Más acciones de ${p.name}`}
+                      acciones={[
+                        { label: 'Ver en la tienda', onClick: () => window.open(`/producto/${p.id}`, '_blank', 'noopener') },
+                        { label: p.oculto ? 'Mostrar en la tienda' : 'Ocultar de la tienda', onClick: () => toggleOculto(p) },
+                        { label: 'Duplicar', onClick: () => duplicar(p) },
+                        { label: 'Eliminar', onClick: () => eliminar(p), peligro: true },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>

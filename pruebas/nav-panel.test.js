@@ -38,3 +38,20 @@ test('lo urgente sube a la sección y, si no tiene atajo, al botón «Más»', (
   // El número de productos es informativo: no enciende la sección.
   assert.deepEqual(avisosDeSeccion(seccionDe('productos'), contadores), { total: 0, urgente: false });
 });
+
+// Buscador del panel. Fallos que evita: que «yape» no lleve a Pagos (el
+// dueño busca por lo que conoce, no por el nombre de la sección), que salgan
+// los productos ocultos de los planes de servicio, y que una sola letra
+// llene la pantalla de resultados.
+import { buscarEnPanel } from '../src/lib/navPanel.js';
+
+test('el buscador encuentra pantallas, pedidos y productos', () => {
+  const datos = {
+    pedidos: [{ code: 'CA-1001', nombre: 'José Pérez', telefono: '987654321' }],
+    productos: [{ id: 'a', name: 'Cabecera Capitoné' }, { id: 'servicio-x', name: 'Cabecera servicio', esServicio: true }],
+  };
+  assert.equal(buscarEnPanel('yape', datos).pantallas[0].id, 'pagos');
+  assert.equal(buscarEnPanel('jose', datos).pedidos[0].code, 'CA-1001');
+  assert.deepEqual(buscarEnPanel('cabecera', datos).productos.map((p) => p.id), ['a']);
+  assert.deepEqual(buscarEnPanel('c', datos), { pantallas: [], pedidos: [], productos: [] });
+});

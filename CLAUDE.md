@@ -472,6 +472,21 @@ en el celular, al botón «Más»** (en rojo), así que agrupar no esconde un
 reclamo con plazo legal. Si añades una pantalla, añádela al mapa:
 `pruebas/nav-panel.test.js` avisa si queda alguna sin botón.
 
+Mejoras del 08/12/2026 (pedido del dueño), todas con pruebas:
+- **Pedidos**: buscador (`buscarPedidos`) y botón grande del siguiente paso
+  (`siguientePaso`: verificar → pagado → entregado), más WhatsApp y Llamar.
+- **Productos**: la fila lleva solo Editar y «⋮» (`MenuAcciones.jsx`); tocar
+  el precio abre «Cambiar precios» (`PrecioRapido.jsx`, reglas en
+  `src/lib/precioRapido.js`: la oferta debe quedar por debajo del precio).
+- **Inicio**: primero «Qué hacer hoy», atajos «+ Producto» / «+ Cupón»
+  (`irA(id, { nuevo: true })`), cifras que se tocan y últimos 7 días contra
+  los 7 anteriores (`compararSemanas`, solo ventas de verdad).
+- **Buscador del panel** (lupa o tecla «/»): pantallas, pedidos y productos
+  (`buscarEnPanel`; las palabras como «yape» van en `claves` del mapa).
+- **App en el celular**: `public/panel.webmanifest`, puesto SOLO en el panel
+  por `useAppDelPanel()`. Sin service worker a propósito (guardaría copias
+  viejas del panel tras cada publicación).
+
 ## Verificar antes de dar algo por hecho
 
 `npm run revisar-tienda` pide TODAS las fotos del catálogo (también las de las
