@@ -16,7 +16,7 @@ export default function BarraPanel({ branding = {}, onSalir }) {
   const esDibujo = logoEsImagen(logo);
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4">
         <div className="flex min-w-0 items-center gap-3">
           {esDibujo ? (
             <img src={logo} alt="" width="32" height="29" className="h-7 w-auto shrink-0" />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import BrandingTab from './BrandingTab.jsx';
 import PagosTab from './PagosTab.jsx';
@@ -8,7 +8,6 @@ import SecurityTab from './SecurityTab.jsx';
 import GarantiasTab from './GarantiasTab.jsx';
 import ChatbotTab from './ChatbotTab.jsx';
 import RespaldosTab from './RespaldosTab.jsx';
-import PestanasAgrupadas from '../components/PestanasAgrupadas.jsx';
 import VistaPrevia from '../components/VistaPrevia.jsx';
 
 import { CategoriasTab, ColoresTab, TamanosTab } from './editor/BasicosTab.jsx';
@@ -19,11 +18,11 @@ import { PortafolioTab, ServiciosTab } from './editor/ServiciosTab.jsx';
 import { AliadosTab } from './editor/AliadosTab.jsx';
 import { ConfigTab, EncuestaTab, FaqTab, LegalTab } from './editor/TextosTab.jsx';
 
-export default function CatalogEditor({ adminKey, irA }) {
+// Qué pantalla se ve (`sub`) lo decide el panel: cada una tiene su sitio en
+// el menú del panel (src/lib/navPanel.js). Antes el editor llevaba su propio
+// menú de pestañas DENTRO del menú del panel, y el dueño se perdía.
+export default function CatalogEditor({ adminKey, sub = 'productos' }) {
   const catalog = useCatalog();
-  const [sub, setSub] = useState('productos');
-  // JARVIS puede pedir abrir una sub-pestaña concreta desde el panel.
-  useEffect(() => { if (irA?.id) setSub(irA.id); }, [irA]);
   // Sube cada vez que se guarda algo: la vista previa lo usa para refrescarse.
   const [guardadoToken, setGuardadoToken] = useState(0);
   const [verPrevia, setVerPrevia] = useState(false);
@@ -63,18 +62,15 @@ export default function CatalogEditor({ adminKey, irA }) {
   return (
     <div className={verPrevia ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-6' : ''}>
       <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900">
-        <span>
-          Los cambios aquí se aplican al instante en toda la tienda (productos, precios, colores y
-          datos de contacto) — no necesitas editar código ni esperar un deploy.
-        </span>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+        <span>Lo que guardes aquí se ve en la tienda al instante.</span>
         <button
           onClick={() => setVerPrevia((v) => !v)}
           className={`flex-shrink-0 rounded-lg border px-3 py-1.5 font-medium transition ${
-            verPrevia ? 'border-ink bg-ink text-white' : 'border-sky-300 bg-white hover:border-ink'
+            verPrevia ? 'border-ink bg-ink text-white' : 'border-neutral-300 bg-white text-ink hover:border-ink'
           }`}
         >
-          {verPrevia ? '✕ Ocultar vista previa' : '👁️ Ver cómo queda'}
+          {verPrevia ? '✕ Ocultar vista previa' : 'Ver cómo queda'}
         </button>
       </div>
 
@@ -91,63 +87,6 @@ export default function CatalogEditor({ adminKey, irA }) {
           )}
         </div>
       )}
-
-      {/* Dieciocho pestañas sueltas, agrupadas por la pregunta que responden:
-          qué vendo · cómo se ve · cómo funciona · lo delicado. */}
-      <PestanasAgrupadas
-        activa={sub}
-        onElegir={setSub}
-        grupos={[
-          {
-            id: 'catalogo',
-            label: 'Qué vendo',
-            items: [
-              // Sin los productos ocultos con los que se cobran los planes
-              // de servicio: esos se cuentan en su propia pestaña.
-              { id: 'productos', label: 'Productos', aviso: catalog.products.filter((p) => !p.esServicio).length },
-              { id: 'stock', label: 'Stock', aviso: catalog.products.filter((p) => p.enStock && !p.esServicio).length || undefined },
-              { id: 'categorias', label: 'Categorías' },
-              { id: 'colores', label: 'Colores' },
-              { id: 'tamanos', label: 'Tamaños' },
-              { id: 'servicios', label: 'Servicios', aviso: catalog.services.length || undefined },
-              { id: 'portafolio', label: 'Portafolio', aviso: catalog.projects.length || undefined },
-              { id: 'aliados', label: 'Aliados', aviso: catalog.partners.length || undefined },
-            ],
-          },
-          {
-            id: 'apariencia',
-            label: 'Cómo se ve',
-            items: [
-              { id: 'branding', label: 'Branding' },
-              { id: 'portada', label: 'Página principal' },
-              { id: 'vitrina', label: 'Vitrina animada' },
-              { id: 'garantias', label: 'Garantías de portada' },
-            ],
-          },
-          {
-            id: 'funciona',
-            label: 'Cómo funciona',
-            items: [
-              { id: 'config', label: 'Datos de la tienda' },
-              { id: 'pagos', label: 'Pagos' },
-              { id: 'entrega', label: 'Entrega' },
-              { id: 'faq', label: 'Preguntas' },
-              { id: 'encuesta', label: 'Encuesta' },
-            ],
-          },
-          {
-            id: 'avanzado',
-            label: 'Ajustes delicados',
-            items: [
-              { id: 'chatbot', label: 'Entrenar chatbot' },
-              { id: 'respaldos', label: 'Copias de seguridad' },
-              { id: 'legal', label: 'Legal' },
-              { id: 'integraciones', label: 'Integraciones' },
-              { id: 'security', label: 'Seguridad' },
-            ],
-          },
-        ]}
-      />
 
       {sub === 'branding' && <BrandingTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'productos' && <ProductosTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} />}

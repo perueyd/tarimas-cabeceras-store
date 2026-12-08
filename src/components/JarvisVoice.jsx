@@ -635,7 +635,7 @@ export default function JarvisVoice({ adminKey, onNavegar }) {
       {!isOpen && !minimizado && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl"
+          className="fixed bottom-20 right-4 z-40 lg:bottom-6 lg:right-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl"
           title="Abrir JARVIS (voz + acciones)"
           aria-label="Admin voice assistant"
         >
@@ -650,7 +650,7 @@ export default function JarvisVoice({ adminKey, onNavegar }) {
       {minimizado && (
         <button
           onClick={restaurar}
-          className="fixed bottom-6 left-6 z-40 flex items-center gap-3 rounded-full bg-gradient-to-r from-purple-600 to-purple-700 py-2.5 pl-3 pr-5 text-white shadow-lg transition hover:shadow-xl"
+          className="fixed bottom-20 right-4 z-40 lg:bottom-6 lg:right-6 flex items-center gap-3 rounded-full bg-gradient-to-r from-purple-600 to-purple-700 py-2.5 pl-3 pr-5 text-white shadow-lg transition hover:shadow-xl"
           title="Volver a abrir JARVIS"
         >
           <span className={`text-xl ${estado === 'escuchando' ? 'animate-pulse' : ''}`}>
@@ -661,7 +661,7 @@ export default function JarvisVoice({ adminKey, onNavegar }) {
       )}
 
       {isOpen && (
-        <div className="fixed bottom-6 left-6 z-50 flex h-[680px] max-h-[calc(100vh-3rem)] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border-2 border-purple-600 bg-white shadow-2xl">
+        <div className="fixed bottom-20 right-4 z-50 lg:bottom-6 lg:right-6 flex h-[680px] max-h-[calc(100dvh-6rem)] lg:max-h-[calc(100vh-3rem)] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border-2 border-purple-600 bg-white shadow-2xl">
           <div className="flex flex-shrink-0 items-center justify-between bg-gradient-to-r from-purple-600 to-purple-700 p-4 text-white">
             <div className="min-w-0">
               <h3 className="text-lg font-bold">🎙️ JARVIS</h3>

@@ -232,7 +232,7 @@ GitHub Actions repite `npm test` y `npm run build` en cada subida
 `avisarError(origen, mensaje, detalle)` guarda el error en Redis (los últimos
 50) y, si existe `ALERTAS_URL` (p. ej. un tema de ntfy.sh), avisa al teléfono
 — como mucho una vez cada 30 min por error. El panel los muestra en "Qué hacer
-hoy" y en Mi tienda → Errores. Ya lo llaman: `api/[ruta].js`, los cobros
+hoy" y en Ajustes → Errores. Ya lo llaman: `api/[ruta].js`, los cobros
 fallidos o sin pedido guardado, y el navegador (`src/lib/reportarError.js` +
 `src/components/ErrorBoundary.jsx`, que evita la pantalla en blanco). Si
 añades un camino donde se cobra o se pierde un pedido, avisa desde ahí.
@@ -320,7 +320,7 @@ encuestas y registrados del live.
 
 La página `/servicios` muestra planes de servicio y proyectos realizados. Son
 dos listas más del catálogo (`services` y `projects`, recursos `service` y
-`project` de `/api/catalog`) y se editan en Editar página → Servicios /
+`project` de `/api/catalog`) y se editan en Productos → Servicios /
 Portafolio. Los textos de la página viven en `storeConfig.servicios`.
 
 **Nacen vacías y la sección está oculta** hasta que el dueño publique algo:
@@ -460,9 +460,17 @@ contenido vive en `src/pages/editor/`: `comunes.jsx` (lo que usan todas),
 `ProductosTab.jsx`, `BasicosTab.jsx`, `TextosTab.jsx`, `PortadaTab.jsx`.
 Antes era un solo archivo de 3.360 líneas.
 
-La navegación del panel usa `PestanasAgrupadas`: cuatro grupos en vez de 30
-pestañas planas. **Lo urgente sube al botón del grupo** (en rojo), así que
-agrupar no esconde un reclamo con plazo legal.
+**El menú del panel** (rediseño del 08/12/2026, el dueño lo encontraba
+desordenado e incómodo en el celular): UN solo menú de siete secciones,
+definido en `src/lib/navPanel.js` y dibujado en `src/components/NavPanel.jsx`.
+En la computadora va a la izquierda; en el celular, una barra abajo (Inicio,
+Pedidos, Productos, Promos, Más). Las pantallas del editor del catálogo tienen
+su sitio en el menú (Productos, Mi página, Ajustes): `CatalogEditor` ya no
+lleva menú propio y recibe la pantalla en `sub`. Para navegar usa `irA(id)` de
+`Orders.jsx`, que sirve para los dos tipos. **Lo urgente sube a la sección y,
+en el celular, al botón «Más»** (en rojo), así que agrupar no esconde un
+reclamo con plazo legal. Si añades una pantalla, añádela al mapa:
+`pruebas/nav-panel.test.js` avisa si queda alguna sin botón.
 
 ## Verificar antes de dar algo por hecho
 
