@@ -89,6 +89,18 @@ await revisar('Todos los productos visibles tienen precio', async () => {
   if (sinPrecio.length) throw new Error(`sin precio: ${sinPrecio.join(', ')}`);
 });
 
+// Un producto de prueba del dueño quedó publicado («h Pruebadueño», visto el
+// 08/12/2026): a la vista del cliente parece una tienda descuidada. Se avisa
+// (no es una falla: el dueño decide si lo oculta).
+await revisar('No hay productos de prueba a la vista', async () => {
+  if (!catalogo) throw new Error('no se pudo leer el catálogo');
+  const deEjemplo = /prueba|\btest\b|ejemplo|borrar|xxx/i;
+  const sospechosos = catalogo.products
+    .filter((p) => !p.oculto && (deEjemplo.test(p.name || '') || String(p.name || '').trim().length < 3))
+    .map((p) => `«${p.name}»`);
+  return sospechosos.length ? `parecen de prueba y los ven los clientes: ${sospechosos.join(', ')}. Ocúltalos en Panel → Productos.` : null;
+});
+
 // Las fotos de un producto pueden venir por tres caminos distintos: la de
 // portada (baseImage), una por medida (sizeImages) o la galería.
 //

@@ -3,6 +3,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { LOGO_DE_FABRICA, logoEsImagen } from '../data/sitio.js';
 import { hayServicios, textosDeServicios } from '../lib/servicios.js';
+import MenuLateral from './MenuLateral.jsx';
 
 export default function Header() {
   const { totalItems } = useCart();
@@ -48,8 +49,8 @@ export default function Header() {
         {/* Con Servicios o el live hay más cosas en fila: en un celular
             angosto solo caben si se juntan un poco más. Con los dos a la vez
             (probado a 320, 360 y 390 px de ancho), en celulares de menos de
-            390 px la letra baja un punto y, en los de menos de 360, «Rastrear»
-            se esconde: sigue en el pie de página. Sin eso, «En vivo» se partía
+            390 px la letra baja un punto. «Rastrear» no sale en el celular: está
+            en el menú ⋮ y en el pie de página. Sin eso, «En vivo» se partía
             en dos renglones o el menú se salía de la pantalla. */}
         {/* Cada enlace es flex + items-center: en los celulares todo enlace mide
             44 px de alto (src/index.css, para tocarlo fácil) y el texto de
@@ -94,9 +95,9 @@ export default function Header() {
           )}
           <Link
             to="/seguimiento"
-            className={`flex items-center text-neutral-600 font-medium transition-colors hover:text-neutral-900 hover:underline underline-offset-4 ${
-              extras === 2 ? 'max-[359px]:hidden' : ''
-            }`}
+            // En el celular «Rastrear» vive en el menú de los tres puntitos:
+            // así el botón ⋮ cabe sin apretar la barra (08/12/2026).
+            className="flex items-center text-neutral-600 font-medium transition-colors hover:text-neutral-900 hover:underline underline-offset-4 max-sm:hidden"
           >
             Rastrear
           </Link>
@@ -108,6 +109,7 @@ export default function Header() {
               </span>
             )}
           </Link>
+          <MenuLateral />
         </nav>
       </div>
     </header>
