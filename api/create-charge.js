@@ -2,7 +2,7 @@ import { limpiarObservaciones } from '../src/lib/observaciones.js';
 import { newOrderCode, saveOrder } from './_store.js';
 import { s } from './_pricing.js';
 import { registerPromoUsage, reservaDeCupon } from './_promo.js';
-import { calcularCobro } from './_cobro.js';
+import { calcularCobro, metodoDelCargo } from './_cobro.js';
 import { clientIp, rateLimitRequest } from './_ratelimit.js';
 import { agregarAlHistorial } from './_historial.js';
 import { separarIGV } from './_impuestos.js';
@@ -148,7 +148,7 @@ export default async function handler(req, res) {
         code: orderCode,
         fecha: new Date().toISOString(),
         estado: 'Pagado',
-        metodo: esPrueba ? 'Tarjeta (PRUEBA de Culqi, sin cobro real)' : 'Tarjeta/Yape (Culqi)',
+        metodo: esPrueba ? 'Tarjeta (PRUEBA de Culqi, sin cobro real)' : metodoDelCargo(data, token),
         ...(esPrueba && { prueba: true }),
         chargeId: data.id,
         ...(cuotas && { cuotas }),

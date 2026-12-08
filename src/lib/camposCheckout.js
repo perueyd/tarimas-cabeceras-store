@@ -1,4 +1,4 @@
-import { revisarComprobante } from './documento.js';
+import { DOCUMENTOS_BOLETA, identidadDe, revisarComprobante } from './documento.js';
 
 // Qué le falta al formulario de pago, en el MISMO orden en que se ve en
 // pantalla. Antes el pago solo decía «Completa todos los campos» y el cliente
@@ -27,9 +27,10 @@ export function primerCampoQueFalta(form = {}, { fechaMinima = null } = {}) {
   }
   const factura = form.docTipo === 'factura';
   if (!String(form.docNumero || '').trim()) {
-    return { campo: 'docNumero', mensaje: `Falta tu ${factura ? 'RUC' : 'DNI'} para el comprobante.` };
+    const doc = factura ? 'RUC' : DOCUMENTOS_BOLETA[identidadDe(form.docIdentidad)];
+    return { campo: 'docNumero', mensaje: `Falta tu ${doc === 'RUC' || doc === 'DNI' ? doc : doc.toLowerCase()} para el comprobante.` };
   }
-  const errorDoc = revisarComprobante({ tipo: form.docTipo, numero: form.docNumero, razonSocial: form.razonSocial });
+  const errorDoc = revisarComprobante({ tipo: form.docTipo, numero: form.docNumero, razonSocial: form.razonSocial, identidad: form.docIdentidad });
   if (errorDoc) {
     // Con el RUC bien escrito, lo único que puede faltar es la razón social.
     const campo = factura && /razón social/i.test(errorDoc) ? 'razonSocial' : 'docNumero';

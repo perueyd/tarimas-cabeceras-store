@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { NOMBRE_TIENDA, SITIO_URL, urlOpinion, urlSeguimiento } from '../../data/sitio.js';
-import { etiquetaComprobante } from '../../lib/documento.js';
+import { DOCUMENTOS_BOLETA, etiquetaComprobante, identidadDe } from '../../lib/documento.js';
 import { separarIGV } from '../../lib/igv.js';
 import { esLineaDeServicio } from '../../lib/servicios.js';
 import { useCatalog } from '../../context/CatalogContext.jsx';
@@ -317,10 +317,12 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
                 <option>Plin</option>
                 <option>Transferencia bancaria</option>
                 <option>Contra entrega</option>
+                <option>Tarjeta (Culqi)</option>
+                <option>Yape (Culqi)</option>
                 <option>Tarjeta/Yape (Culqi)</option>
                 {/* El que tenga el pedido, aunque no esté en la lista (p. ej. PagoEfectivo):
                     si no, el selector enseñaba «Yape» y el dueño cobraba como si lo fuera. */}
-                {!['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Tarjeta/Yape (Culqi)', 'Yape/Plin'].includes(o.metodo) && <option>{o.metodo}</option>}
+                {!['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Tarjeta (Culqi)', 'Yape (Culqi)', 'Tarjeta/Yape (Culqi)', 'Yape/Plin'].includes(o.metodo) && <option>{o.metodo}</option>}
                 {/* Solo para pedidos antiguos, de cuando Yape y Plin iban juntos. */}
                 {o.metodo === 'Yape/Plin' && <option>Yape/Plin</option>}
               </select>
@@ -441,7 +443,7 @@ function BloqueComprobante({ o, currencyFormatter }) {
   // que se calcula al vuelo. Los nuevos lo traen hecho desde el servidor.
   const base = o.base ?? separarIGV(o.monto).base;
   const igv = o.igv ?? separarIGV(o.monto).igv;
-  const etiqueta = etiquetaComprobante({ tipo: o.docTipo, numero: o.docNumero, razonSocial: o.razonSocial });
+  const etiqueta = etiquetaComprobante({ tipo: o.docTipo, numero: o.docNumero, razonSocial: o.razonSocial, identidad: o.docIdentidad });
 
   function copiar() {
     const lineas = [
@@ -449,7 +451,7 @@ function BloqueComprobante({ o, currencyFormatter }) {
       o.docTipo === 'factura'
         ? `RUC: ${o.docNumero}
 Razón social: ${o.razonSocial || ''}`
-        : `DNI: ${o.docNumero}
+        : `${DOCUMENTOS_BOLETA[identidadDe(o.docIdentidad)]}: ${o.docNumero}
 Nombre: ${o.nombre}`,
       `Base imponible: S/ ${base.toFixed(2)}`,
       `IGV (18%): S/ ${igv.toFixed(2)}`,
@@ -465,7 +467,7 @@ Nombre: ${o.nombre}`,
     return (
       <div className="mt-3 rounded-lg border border-dashed border-neutral-300 px-3 py-2">
         <p className="text-xs text-neutral-500">
-          Este pedido no trae DNI ni RUC: pídeselo al cliente por WhatsApp antes de emitir el
+          Este pedido no trae DNI, RUC ni otro documento: pídeselo al cliente por WhatsApp antes de emitir el
           comprobante. Los pedidos nuevos ya lo piden solos.
         </p>
       </div>

@@ -10,7 +10,7 @@
 // tocar código.
 
 import { getCatalog } from './_catalog.js';
-import { NOMBRE_TIENDA } from '../src/data/sitio.js';
+import { NOMBRE_ASISTENTE, NOMBRE_TIENDA } from '../src/data/sitio.js';
 import { SITIO } from './_sitio.js';
 import { cobroDePlan, planesVisibles } from '../src/lib/servicios.js';
 import { plazosPorCategoria, reglaParaElAsistente, reglasDeEntrega, TIPO_STOCK } from '../src/lib/entrega.js';
@@ -73,6 +73,7 @@ TONO: cercano y directo, de tú, como un buen vendedor de tienda de barrio: amab
 // bot prometa cosas falsas o invente precios.
 const REGLAS_FIJAS = `
 REGLAS QUE SIEMPRE CUMPLES:
+- Te llamas «${NOMBRE_ASISTENTE}», aunque arriba diga otro nombre (como CHAT-ED, el de antes). Eres un asistente virtual AUTOMÁTICO, no una persona: si te lo preguntan, dilo claramente. Los precios y plazos finales son los que muestra la página de pago.
 - Usa SOLO los datos de las listas de productos y de servicios de abajo. Si te preguntan por un precio, medida o color que no aparece ahí, di que lo consultas por WhatsApp. NUNCA inventes un precio ni una medida.
 - Si no sabes algo, dilo claramente y pasa el WhatsApp. Es mejor eso que inventar.
 - No prometas descuentos, plazos ni garantías que no aparezcan en estos datos.

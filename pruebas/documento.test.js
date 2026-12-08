@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dniValido, etiquetaComprobante, leerDatosComprobante, revisarComprobante, rucValido } from '../src/lib/documento.js';
+import { docExtranjeroValido, dniValido, etiquetaComprobante, leerDatosComprobante, revisarComprobante, rucValido } from '../src/lib/documento.js';
 
 test('DNI: ocho dígitos, ni uno más ni uno menos', () => {
   assert.equal(dniValido('45678912'), true);
@@ -109,4 +109,30 @@ test('datos del comprobante: se guardan si son válidos y se descartan si no', (
   assert.deepEqual(leerDatosComprobante({ docTipo: 'factura', docNumero: '20616613074', razonSocial: 'X SAC' }), { docTipo: 'factura', docNumero: '20616613074', razonSocial: 'X SAC' });
   assert.deepEqual(leerDatosComprobante({ docTipo: 'boleta', docNumero: '123' }), {});
   assert.deepEqual(leerDatosComprobante({}), {});
+});
+
+// Fallo que evita: un extranjero sin DNI no podía recibir su boleta. SUNAT
+// acepta el carné de extranjería y el pasaporte (catálogo 06), y por encima de
+// S/ 700 el documento es obligatorio (pedido del dueño, 08/12/2026).
+test('boleta con carné de extranjería o pasaporte', () => {
+  assert.equal(docExtranjeroValido('001234567'), true);
+  assert.equal(docExtranjeroValido('AB123456'), true);
+  assert.equal(docExtranjeroValido('12'), false, 'muy corto');
+  assert.equal(docExtranjeroValido('AB-123 456'), false, 'con guion o espacio');
+  assert.equal(revisarComprobante({ tipo: 'boleta', numero: 'AB123456', identidad: 'PASAPORTE' }), null);
+  assert.match(revisarComprobante({ tipo: 'boleta', numero: 'AB-1', identidad: 'CE' }), /carné de extranjería/);
+  // Sin decir el tipo sigue siendo DNI: un pasaporte no pasa como DNI.
+  assert.match(revisarComprobante({ tipo: 'boleta', numero: 'AB123456' }), /DNI/);
+  assert.equal(etiquetaComprobante({ tipo: 'boleta', numero: 'AB123456', identidad: 'PASAPORTE' }), 'Boleta · Pasaporte AB123456');
+  // Se guarda el tipo (solo si no es DNI) y el número en mayúsculas.
+  assert.deepEqual(
+    leerDatosComprobante({ docTipo: 'boleta', docIdentidad: 'PASAPORTE', docNumero: 'ab123456' }),
+    { docTipo: 'boleta', docNumero: 'AB123456', docIdentidad: 'PASAPORTE' },
+  );
+  // Un tipo inventado se trata como DNI; la factura ignora el tipo.
+  assert.deepEqual(leerDatosComprobante({ docTipo: 'boleta', docIdentidad: 'OTRO', docNumero: '45678912' }), { docTipo: 'boleta', docNumero: '45678912' });
+  assert.deepEqual(
+    leerDatosComprobante({ docTipo: 'factura', docIdentidad: 'CE', docNumero: '20616613074', razonSocial: 'X SAC' }),
+    { docTipo: 'factura', docNumero: '20616613074', razonSocial: 'X SAC' },
+  );
 });

@@ -79,3 +79,15 @@ test('CHAT-ED da el correo de ventas corporativas aunque el contacto guardado se
   assert.equal(correoCorporativo({ contacto: { correoCorporativo: 'ventas@empresa' } }), '');
   assert.equal(correoCorporativo({ contacto: { correoCorporativo: ' Ventas@Empresa.PE ' } }), 'ventas@empresa.pe');
 });
+
+// Fallo que evita: el chat se presentaba como «CHAT-ED», nombre de la marca
+// anterior que ya no se muestra, y no decía que era automático. La regla es
+// FIJA: vale aunque la personalidad guardada en el panel diga «CHAT-ED»
+// (pedido del dueño, 08/12/2026).
+test('el asistente usa el nombre nuevo y dice que es automático, aunque la personalidad guardada sea antigua', async () => {
+  db.set('catalog:products', JSON.stringify([producto('viena', 'cabeceras')]));
+  db.set('catalog:config', JSON.stringify({ bot: { personalidad: 'Eres CHAT-ED, el asistente de la tienda.' } }));
+  const texto = await construirConocimiento();
+  assert.match(texto, /Te llamas «Asistente Agamenón», aunque arriba diga otro nombre/);
+  assert.match(texto, /asistente virtual AUTOMÁTICO, no una persona/);
+});

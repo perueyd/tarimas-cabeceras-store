@@ -13,7 +13,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { trackBeginCheckout, trackPurchase } from '../lib/analytics.js';
 import { vencida } from '../lib/vencimiento.js';
-import { revisarComprobante } from '../lib/documento.js';
+import { DOCUMENTOS_BOLETA, revisarComprobante } from '../lib/documento.js';
 import { billetera, metodosActivos } from '../lib/metodosPago.js';
 import { useMeta } from '../lib/meta.js';
 import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
@@ -127,6 +127,7 @@ export default function Checkout() {
     // Datos para el comprobante. Sin esto no se puede emitir la boleta ni la
     // factura, y emitirla es obligatorio al cobrar IGV.
     docTipo: 'boleta',
+    docIdentidad: 'DNI',
     docNumero: '',
     razonSocial: '',
     // Volviendo de «Cambiar forma de pago»: el mismo formulario de antes.
@@ -549,7 +550,7 @@ export default function Checkout() {
   // Solo se queja cuando ya hay algo escrito: señalar en rojo un campo vacío
   // que el cliente aún no ha tocado es regañarle por adelantado.
   const errorDoc = form.docNumero
-    ? revisarComprobante({ tipo: form.docTipo, numero: form.docNumero, razonSocial: form.razonSocial })
+    ? revisarComprobante({ tipo: form.docTipo, numero: form.docNumero, razonSocial: form.razonSocial, identidad: form.docIdentidad })
     : null;
 
   // Campo que se marcó en rojo al intentar pagar; se apaga en cuanto lo tocan.
@@ -709,6 +710,7 @@ export default function Checkout() {
       // para comprobar que coincide con lo que se mostró en pantalla y
       // negarse a cobrar de más si no cuadra.
       docTipo: form.docTipo,
+      docIdentidad: form.docIdentidad,
       docNumero: form.docNumero,
       razonSocial: form.razonSocial,
       montoMostrado: totalConDescuento,
@@ -794,6 +796,7 @@ export default function Checkout() {
           referido: referidoActual() || undefined,
           observaciones: form.observaciones.trim() || undefined,
           docTipo: form.docTipo,
+          docIdentidad: form.docIdentidad,
           docNumero: form.docNumero,
           razonSocial: form.razonSocial,
           montoMostrado: totalConDescuento,
@@ -948,14 +951,31 @@ export default function Checkout() {
 
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {form.docTipo === 'boleta' ? (
-                  <Field
-                    label="DNI"
-                    name="docNumero"
-                    value={form.docNumero}
-                    onChange={handleChange}
-                    placeholder="8 dígitos"
-                    marcado={faltante}
-                  />
+                  <>
+                    {/* Quien no tiene DNI (extranjeros) también recibe su boleta:
+                        SUNAT acepta el carné de extranjería y el pasaporte. */}
+                    <label className="text-sm">
+                      <span className="mb-1 block text-neutral-700">Documento</span>
+                      <select
+                        name="docIdentidad"
+                        value={form.docIdentidad}
+                        onChange={(e) => setForm((prev) => ({ ...prev, docIdentidad: e.target.value, docNumero: '' }))}
+                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 outline-none focus:border-ink"
+                      >
+                        {Object.entries(DOCUMENTOS_BOLETA).map(([valor, nombre]) => (
+                          <option key={valor} value={valor}>{nombre}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <Field
+                      label={form.docIdentidad === 'DNI' ? 'DNI' : 'Número del documento'}
+                      name="docNumero"
+                      value={form.docNumero}
+                      onChange={handleChange}
+                      placeholder={form.docIdentidad === 'DNI' ? '8 dígitos' : 'Letras y números'}
+                      marcado={faltante}
+                    />
+                  </>
                 ) : (
                   <>
                     <Field
@@ -986,6 +1006,7 @@ export default function Checkout() {
                     setForm((prev) => ({
                       ...prev,
                       docTipo: e.target.checked ? 'factura' : 'boleta',
+                      docIdentidad: 'DNI',
                       // El número cambia de significado (DNI vs RUC), así que
                       // se limpia: dejar ocho dígitos en un campo de RUC solo
                       // sirve para que el cliente no entienda por qué falla.

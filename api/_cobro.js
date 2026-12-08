@@ -62,3 +62,31 @@ export async function calcularCobro(body = {}, { reserva } = {}) {
     referido,
   };
 }
+
+// Nombres con que se guarda un cobro de Culqi en el pedido. Antes todos decían
+// «Tarjeta/Yape (Culqi)» y el dueño no podía cuadrar su caja con lo que
+// deposita Culqi (cada medio cobra otra comisión). Pedido del dueño, 08/12/2026.
+export const METODO_CULQI = {
+  tarjeta: 'Tarjeta (Culqi)',
+  yape: 'Yape (Culqi)',
+  dudoso: 'Tarjeta/Yape (Culqi)',
+};
+
+/**
+ * ¿Con qué se pagó este cargo de Culqi? Solo se afirma «Yape» o «Tarjeta»
+ * cuando la respuesta no deja dudas; si no, se deja el nombre de siempre
+ * (nunca se inventa). No se pudo consultar la documentación de Culqi sobre el
+ * formato (08/12/2026), así que se miran señales independientes:
+ *   · Yape: el origen dice «yape» o el id del token empieza por «ype_».
+ *   · Tarjeta: el origen trae datos de tarjeta (marca o los 6 primeros dígitos).
+ * Si aparecen las dos, o ninguna, queda «Tarjeta/Yape (Culqi)».
+ */
+export function metodoDelCargo(cargo = {}, token = '') {
+  const origen = cargo?.source || {};
+  const yape = /yape/i.test(String(origen.type || '')) || /yape/i.test(String(origen.object || ''))
+    || /^ype_/i.test(String(origen.id || token || ''));
+  const tarjeta = Boolean(origen.iin?.card_brand || origen.iin?.bin || origen.card_number);
+  if (yape && !tarjeta) return METODO_CULQI.yape;
+  if (tarjeta && !yape) return METODO_CULQI.tarjeta;
+  return METODO_CULQI.dudoso;
+}

@@ -26,6 +26,9 @@ test('documento: DNI corto, RUC sin razón social', () => {
   assert.match(dni.mensaje, /8 dígitos/);
   const ruc = primerCampoQueFalta({ ...completo, docTipo: 'factura', docNumero: '20616613074', razonSocial: '' });
   assert.equal(ruc.campo, 'razonSocial');
+  // Con pasaporte: letras y números valen; vacío pide «tu pasaporte», no «tu DNI».
+  assert.equal(primerCampoQueFalta({ ...completo, docIdentidad: 'PASAPORTE', docNumero: 'AB123456' }), null);
+  assert.match(primerCampoQueFalta({ ...completo, docIdentidad: 'PASAPORTE', docNumero: '' }).mensaje, /tu pasaporte/);
 });
 
 // El calendario del iPhone (Safari) no respeta el `min` del campo de fecha y
