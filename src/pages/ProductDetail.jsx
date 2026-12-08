@@ -3,6 +3,7 @@ import { reglaDelPedido, reglasDeEntrega, textoDePlazo, tipoDeEntrega, resumenDe
 import { lazyConRecarga } from '../lib/cargarPieza.js';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { medidaInicial, medidaRecordada, recordarMedida } from '../lib/medidaElegida.js';
 import ProductImage from '../components/ProductImage.jsx';
 import { fotoChica } from '../lib/fotoChica.js';
 import ColorPicker from '../components/ColorPicker.jsx';
@@ -53,12 +54,24 @@ export default function ProductDetail() {
 
   const availableSizes = product ? sizes.filter((s) => product.sizePricing[s.id] != null) : [];
 
-  // Si llegó desde el catálogo filtrando por medida, se abre en ESA medida.
-  // Si la que pide no existe en este producto, el efecto de más abajo la
-  // corrige sola al primer tamaño disponible.
-  const [searchParams] = useSearchParams();
+  // Se abre en la medida del enlace (?tamano=, p. ej. desde el filtro del
+  // catálogo o un enlace mandado por WhatsApp); si no trae, en la última que
+  // eligió el cliente; si este modelo no viene en ella, en la primera.
+  const [searchParams, setSearchParams] = useSearchParams();
   const tamanoPedido = searchParams.get('tamano');
-  const [sizeId, setSizeId] = useState(tamanoPedido || availableSizes[0]?.id);
+  const [sizeId, setSizeId] = useState(() =>
+    medidaInicial({ pedida: tamanoPedido, recordada: medidaRecordada(), disponibles: availableSizes }) || tamanoPedido
+  );
+
+  // Elegir una medida la deja en la dirección (para que el enlace copiado o
+  // compartido abra en ESA medida) y la recuerda para el siguiente modelo.
+  function elegirMedida(id) {
+    setSizeId(id);
+    recordarMedida(id);
+    const params = new URLSearchParams(searchParams);
+    params.set('tamano', id);
+    setSearchParams(params, { replace: true });
+  }
   // Colores según el tamaño elegido: si ese tamaño tiene su propia lista
   // (colorsBySize) se usa esa; si no, la lista general del producto — una
   // cabecera King puede venir en menos colores que una de 1.5 plaza.
@@ -156,7 +169,7 @@ export default function ProductDetail() {
   // fijar porque el catálogo cargó después del primer render).
   useEffect(() => {
     if (availableSizes.length && !availableSizes.some((s) => s.id === sizeId)) {
-      setSizeId(availableSizes[0].id);
+      setSizeId(medidaInicial({ pedida: tamanoPedido, recordada: medidaRecordada(), disponibles: availableSizes }));
     }
     if (availableColors.length && !availableColors.some((c) => c.id === colorId)) {
       setColorId(availableColors[0].id);
@@ -565,7 +578,7 @@ export default function ProductDetail() {
               {availableSizes.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => setSizeId(s.id)}
+                  onClick={() => elegirMedida(s.id)}
                   className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
                     sizeId === s.id
                       ? 'border-ink bg-ink text-white'
