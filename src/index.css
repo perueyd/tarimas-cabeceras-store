@@ -69,17 +69,24 @@ html {
   h1, h2, h3 { letter-spacing: -0.01em; }
 }
 
-/* Menú lateral (src/components/MenuLateral.jsx): entra SIEMPRE desde la
-   derecha. Animación con principio y fin fijos, no transición: en Safari del
-   iPhone la transición arrancaba desde la izquierda (10/12/2026). */
-@keyframes menu-entra { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
-@keyframes menu-sale { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
+/* Menú (src/components/MenuLateral.jsx): en el celular SUBE desde abajo; desde
+   640 px entra por la derecha. Animación con principio y fin fijos, no
+   transición: en Safari del iPhone la transición arrancaba desde la izquierda
+   (10/12/2026). */
+@keyframes menu-entra { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes menu-sale { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 100%, 0); } }
+@keyframes menu-entra-lado { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes menu-sale-lado { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
 @keyframes fondo-entra { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fondo-sale { from { opacity: 1; } to { opacity: 0; } }
 .menu-entra { animation: menu-entra 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .menu-sale { animation: menu-sale 260ms ease-in both; }
 .fondo-entra { animation: fondo-entra 280ms ease-out both; }
 .fondo-sale { animation: fondo-sale 260ms ease-in both; }
+@media (min-width: 640px) {
+  .menu-entra { animation-name: menu-entra-lado; }
+  .menu-sale { animation-name: menu-sale-lado; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .menu-entra, .menu-sale, .fondo-entra, .fondo-sale { animation: none; }

@@ -7,6 +7,8 @@ import { contarVisita } from './lib/visitas.js';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import WhatsAppButton from './components/WhatsAppButton.jsx';
+import BarraInferior from './components/BarraInferior.jsx';
+import { mostrarBarraInferior } from './lib/barraInferior.js';
 import AvisoCookies from './components/AvisoCookies.jsx';
 import Landing from './pages/Landing.jsx';
 import Home from './pages/Home.jsx';
@@ -108,12 +110,15 @@ export default function App() {
   // solo el WhatsApp, más chico; en la ficha, por encima de la barra.
   const enLaFicha = pathname.startsWith('/producto/');
   const sinChat = enLaFicha || pathname === '/checkout' || pathname === '/carrito' || pathname === '/taller';
+  // Celular: botones abajo (src/lib/barraInferior.js). Con la barra, lo de
+  // abajo de la página y los botones flotantes suben lo que mide (4 rem).
+  const conBarra = mostrarBarraInferior(pathname);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${conBarra ? 'max-sm:pb-16' : ''}`}>
       <AnalyticsTracker />
       <ScrollToTop />
-      {!enElPanel && <Header />}
+      {!enElPanel && <Header conBarra={conBarra} />}
       <div className="flex-1">
         <Suspense
           fallback={
@@ -151,18 +156,19 @@ export default function App() {
           <Footer />
           {!enElLive && !enLaConstancia && (
             <>
-              <WhatsAppButton sobreBarra={enLaFicha} />
+              <WhatsAppButton sobreBarra={enLaFicha} sobreBarraInferior={conBarra} />
               {/* Si el chat no se puede cargar, se queda sin chat; el resto de
                   la página sigue en pie (antes se caía la página entera). */}
               {!sinChat && (
                 <ErrorBoundary silencioso>
                   <Suspense fallback={null}>
-                    <ChatbotWidget />
+                    <ChatbotWidget sobreBarraInferior={conBarra} />
                   </Suspense>
                 </ErrorBoundary>
               )}
             </>
           )}
+          {conBarra && <BarraInferior />}
           <AvisoCookies />
         </>
       )}

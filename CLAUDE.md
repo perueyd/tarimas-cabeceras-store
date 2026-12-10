@@ -497,6 +497,20 @@ Mejoras del 08/12/2026 (pedido del dueño), todas con pruebas:
   por `useAppDelPanel()`. Sin service worker a propósito (guardaría copias
   viejas del panel tras cada publicación).
 
+## Botones abajo en el celular: `src/components/BarraInferior.jsx`
+
+Pedido del dueño, 10/12/2026: en el celular la tienda lleva una barra fija
+abajo (Inicio, Tienda, Carrito, Rastrear, Menú) y «Menú» sube desde abajo
+(`MenuLateral`); en la PC sigue entrando por la derecha. Arriba solo queda el
+logo. **No sale** donde ya hay algo fijo abajo o la persona viene a una sola
+cosa (ficha, armador, pago, live, constancia, taller, panel): la lista está
+en `mostrarBarraInferior()` y la vigila `pruebas/barra-inferior.test.js`. Si
+añades una página con barra de compra propia abajo, añádela ahí.
+
+El menú se anima con `@keyframes` (`menu-entra` / `menu-sale` en
+`src/index.css`), no con transición: en Safari del iPhone la transición lo
+hacía entrar por el lado equivocado.
+
 ## Verificar antes de dar algo por hecho
 
 `npm run revisar-tienda` pide TODAS las fotos del catálogo (también las de las

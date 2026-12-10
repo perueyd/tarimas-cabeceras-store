@@ -214,7 +214,7 @@ function leerGuardado() {
   }
 }
 
-export default function ChatbotWidget() {
+export default function ChatbotWidget({ sobreBarraInferior = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [minimizado, setMinimizado] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -256,7 +256,7 @@ export default function ChatbotWidget() {
       {minimizado && (
         <button
           onClick={() => { setMinimizado(false); setIsOpen(true); }}
-          className="fixed bottom-24 right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 py-2.5 pl-3 pr-4 text-white shadow-lg transition hover:shadow-xl"
+          className={`fixed right-5 z-40 flex items-center gap-2 ${sobreBarraInferior ? 'bottom-[8.5rem] sm:bottom-24' : 'bottom-24'} rounded-full bg-gradient-to-r from-blue-600 to-blue-700 py-2.5 pl-3 pr-4 text-white shadow-lg transition hover:shadow-xl`}
           title="Volver al chat"
         >
           <span className="text-xl">💬</span>
@@ -272,7 +272,7 @@ export default function ChatbotWidget() {
           // Justo ENCIMA del botón de WhatsApp. Antes los dos estaban en la
           // esquina inferior derecha casi en la misma posición, así que el
           // chat tapaba el de WhatsApp y no se podía tocar.
-          className="fixed bottom-[4.5rem] right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl sm:bottom-24 sm:right-5 sm:h-14 sm:w-14"
+          className={`fixed right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl sm:bottom-24 sm:right-5 sm:h-14 sm:w-14 ${sobreBarraInferior ? 'bottom-[8.5rem]' : 'bottom-[4.5rem]'}`}
           title="Abrir chat (IA responde al instante)"
           aria-label="Chat support"
         >
