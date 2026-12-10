@@ -69,12 +69,13 @@ html {
   h1, h2, h3 { letter-spacing: -0.01em; }
 }
 
-/* Menú (src/components/MenuLateral.jsx): en el celular SUBE desde abajo; desde
-   640 px entra por la derecha. Animación con principio y fin fijos, no
+/* Menú (src/components/MenuLateral.jsx): en el celular aparece abajo con un
+   pequeño impulso hacia arriba (solo 1,5 rem: si Safari se equivoca de
+   dirección, no se nota); desde 640 px entra por la derecha. Animación con principio y fin fijos, no
    transición: en Safari del iPhone la transición arrancaba desde la izquierda
    (10/12/2026). */
-@keyframes menu-entra { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
-@keyframes menu-sale { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 100%, 0); } }
+@keyframes menu-entra { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
+@keyframes menu-sale { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(1.5rem); } }
 @keyframes menu-entra-lado { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes menu-sale-lado { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
 @keyframes fondo-entra { from { opacity: 0; } to { opacity: 1; } }

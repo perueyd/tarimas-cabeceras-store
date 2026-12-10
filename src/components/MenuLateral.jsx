@@ -41,20 +41,32 @@ export default function MenuLateral({ enBarra = false }) {
 
   // Abierto: la página de atrás no se desplaza, Escape lo cierra y el foco
   // entra al menú (y vuelve al botón al cerrar) para quien usa teclado.
+  //
+  // En el iPhone `overflow: hidden` en <body> NO basta: Safari seguía
+  // desplazando la página por detrás y arrastraba el menú fuera de su sitio
+  // (lo vio el dueño, 10/12/2026: el menú arriba y la tienda debajo, sin el
+  // fondo oscuro). Por eso la página se «congela» en su posición
+  // (position: fixed) y al cerrar vuelve exactamente adonde estaba.
   useEffect(() => {
     if (!abierto) return undefined;
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    botonCerrar.current?.focus();
+    const b = document.body.style;
+    const antes = { position: b.position, top: b.top, left: b.left, right: b.right, overflow: b.overflow };
+    const y = window.scrollY;
+    const ruta = window.location.pathname + window.location.search;
+    Object.assign(b, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', overflow: 'hidden' });
+    botonCerrar.current?.focus({ preventScroll: true });
     const alTeclear = (e) => {
       if (e.key === 'Escape') setFase('cerrando');
     };
     window.addEventListener('keydown', alTeclear);
     const abrir = botonAbrir.current;
     return () => {
-      document.body.style.overflow = antes;
+      Object.assign(b, antes);
+      // Cerrado sin cambiar de página: vuelve al mismo punto. Si tocó un
+      // enlace, la página nueva empieza arriba (como hace ScrollToTop).
+      window.scrollTo(0, window.location.pathname + window.location.search === ruta ? y : 0);
       window.removeEventListener('keydown', alTeclear);
-      abrir?.focus();
+      abrir?.focus({ preventScroll: true });
     };
   }, [abierto]);
 
@@ -105,7 +117,7 @@ export default function MenuLateral({ enBarra = false }) {
       {fase !== 'cerrado' && createPortal(
       <div className="fixed inset-0 z-50 overflow-hidden">
         <div
-          className={`absolute inset-0 bg-black/40 ${abierto ? 'fondo-entra' : 'fondo-sale'}`}
+          className={`absolute inset-0 touch-none bg-black/40 ${abierto ? 'fondo-entra' : 'fondo-sale'}`}
           onClick={cerrar}
         />
         <aside
@@ -132,7 +144,7 @@ export default function MenuLateral({ enBarra = false }) {
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto px-2 pb-6 text-sm">
+          <nav className="flex-1 overflow-y-auto overscroll-contain px-2 pb-6 text-sm">
             <p className={titulo}>Comprar</p>
             <Link to="/tienda" className={enlace}>Toda la tienda</Link>
             {activas.map((c) => (
