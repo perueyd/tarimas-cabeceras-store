@@ -117,7 +117,7 @@ export default function MenuLateral({ enBarra = false }) {
       {fase !== 'cerrado' && createPortal(
       <div className="fixed inset-0 z-50 overflow-hidden">
         <div
-          className={`absolute inset-0 touch-none bg-black/40 ${abierto ? 'fondo-entra' : 'fondo-sale'}`}
+          className={`absolute inset-0 touch-none bg-black/25 ${abierto ? 'fondo-entra' : 'fondo-sale'}`}
           onClick={cerrar}
         />
         <aside
@@ -125,13 +125,17 @@ export default function MenuLateral({ enBarra = false }) {
           role="dialog"
           aria-modal="true"
           aria-label="Menú"
+          // Vidrio esmerilado, como los menús del iPhone (pedido del dueño,
+          // 10/12/2026): blanco medio transparente que difumina lo de atrás.
+          // No del todo transparente: el texto quedaría sobre las fotos y no
+          // se leería. Sin difuminado (navegadores viejos) queda casi blanco.
           // Celular: hoja que sube desde abajo, con esquinas redondeadas.
           // Desde 640 px: panel a la derecha, de arriba abajo.
-          className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:inset-x-auto sm:right-0 sm:top-0 sm:max-h-none sm:w-[85vw] sm:max-w-xs sm:rounded-none ${
+          className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:inset-x-auto sm:right-0 sm:top-0 sm:max-h-none sm:w-[85vw] sm:max-w-xs sm:rounded-none supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:backdrop-blur-2xl supports-[backdrop-filter]:backdrop-saturate-150 ${
             abierto ? 'menu-entra' : 'menu-sale'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-neutral-900/10 px-4 py-3">
             <span className="text-sm font-semibold tracking-[0.14em] text-neutral-900">MENÚ</span>
             <button
               ref={botonCerrar}
