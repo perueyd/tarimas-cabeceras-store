@@ -12,15 +12,27 @@ import { hayServicios, textosDeServicios } from '../lib/servicios.js';
 export default function MenuLateral() {
   const catalog = useCatalog();
   const { storeConfig, categories = [] } = catalog;
-  const [abierto, setAbierto] = useState(false);
+  // 'cerrado' (no está en la página), 'abierto' o 'cerrando' (saliendo).
+  const [fase, setFase] = useState('cerrado');
+  const abierto = fase === 'abierto';
+  const cerrar = () => setFase((f) => (f === 'abierto' ? 'cerrando' : f));
   const { pathname, search } = useLocation();
   const botonCerrar = useRef(null);
   const botonAbrir = useRef(null);
 
   // Al tocar un enlace la página cambia: el menú se cierra solo.
   useEffect(() => {
-    setAbierto(false);
+    setFase((f) => (f === 'abierto' ? 'cerrando' : f));
   }, [pathname, search]);
+
+  // Al terminar de salir se quita de la página. Con temporizador y no con
+  // «animationend»: quien tiene activado «reducir movimiento» no ve la
+  // animación y ese aviso no llegaría nunca.
+  useEffect(() => {
+    if (fase !== 'cerrando') return undefined;
+    const t = setTimeout(() => setFase('cerrado'), 280);
+    return () => clearTimeout(t);
+  }, [fase]);
 
   // Abierto: la página de atrás no se desplaza, Escape lo cierra y el foco
   // entra al menú (y vuelve al botón al cerrar) para quien usa teclado.
@@ -30,7 +42,7 @@ export default function MenuLateral() {
     document.body.style.overflow = 'hidden';
     botonCerrar.current?.focus();
     const alTeclear = (e) => {
-      if (e.key === 'Escape') setAbierto(false);
+      if (e.key === 'Escape') setFase('cerrando');
     };
     window.addEventListener('keydown', alTeclear);
     const abrir = botonAbrir.current;
@@ -53,7 +65,7 @@ export default function MenuLateral() {
       <button
         ref={botonAbrir}
         type="button"
-        onClick={() => setAbierto(true)}
+        onClick={() => setFase('abierto')}
         aria-label="Abrir menú"
         aria-expanded={abierto}
         aria-controls="menu-lateral"
@@ -62,27 +74,29 @@ export default function MenuLateral() {
         ⋮
       </button>
 
-      {/* Siempre en la página, para que se deslice al abrir y al cerrar.
-          Va colgado de <body> (createPortal) y no dentro de la barra: la barra
+      {/* Va colgado de <body> (createPortal) y no dentro de la barra: la barra
           tiene fondo difuminado (backdrop-blur), y eso hace que lo «fijo» de
-          dentro se mida desde la barra; el menú escondido a la derecha
-          ensanchaba la página en el celular (390 px → 710 px, 08/12/2026). */}
-      {createPortal(
-      <div
-        className={`fixed inset-0 z-50 overflow-hidden transition ${abierto ? 'visible' : 'invisible'}`}
-        aria-hidden={!abierto}
-      >
+          dentro se mida desde la barra.
+
+          Solo está en la página mientras se ve, y entra con una animación de
+          principio a fin fijos (menu-entra / menu-sale en index.css). Antes
+          vivía siempre escondido a la derecha y se movía con una transición:
+          en el iPhone (Safari) entraba desde la IZQUIERDA y se iba a la
+          derecha (lo vio el dueño, 10/12/2026). Con la animación el punto de
+          partida no lo adivina el navegador. */}
+      {fase !== 'cerrado' && createPortal(
+      <div className="fixed inset-0 z-50 overflow-hidden">
         <div
-          className={`absolute inset-0 bg-black/40 transition-opacity ${abierto ? 'opacity-100' : 'opacity-0'}`}
-          onClick={() => setAbierto(false)}
+          className={`absolute inset-0 bg-black/40 ${abierto ? 'fondo-entra' : 'fondo-sale'}`}
+          onClick={cerrar}
         />
         <aside
           id="menu-lateral"
           role="dialog"
           aria-modal="true"
           aria-label="Menú"
-          className={`absolute right-0 top-0 flex h-[100dvh] w-[85vw] max-w-xs flex-col bg-white shadow-2xl transition-transform duration-300 ${
-            abierto ? 'translate-x-0' : 'translate-x-full'
+          className={`absolute bottom-0 right-0 top-0 flex w-[85vw] max-w-xs flex-col bg-white shadow-2xl ${
+            abierto ? 'menu-entra' : 'menu-sale'
           }`}
         >
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
@@ -90,7 +104,7 @@ export default function MenuLateral() {
             <button
               ref={botonCerrar}
               type="button"
-              onClick={() => setAbierto(false)}
+              onClick={cerrar}
               aria-label="Cerrar menú"
               className="rounded-lg px-2 py-1 text-xl leading-none text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
             >
