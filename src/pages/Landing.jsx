@@ -296,19 +296,33 @@ export default function Landing() {
               </Link>
             )}
 
-            {/* Puntos indicadores */}
+            {/* Puntos indicadores: cuál producto de la vitrina se ve.
+                El punto que se ve es el <span>; el botón es transparente y
+                más grande para tocarlo fácil. Antes el punto ERA el botón, y
+                en el celular la regla de «todo botón mide 44 px» (index.css)
+                lo volvía un círculo gris grande que parecía otra fila de
+                colores sin nombre (lo vio el dueño, 10/12/2026). */}
             {vitrina.length > 1 && (
-              <div className="mt-3 flex justify-center gap-1.5">
-                {vitrina.map((p, i) => (
-                  <button
-                    key={p.id}
-                    aria-label={`Ver ${p.name}`}
-                    onClick={() => setHeroIdx(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === heroIdx % vitrina.length ? 'w-6 bg-ink' : 'w-1.5 bg-neutral-300 hover:bg-neutral-400'
-                    }`}
-                  />
-                ))}
+              <div className="mt-1 flex justify-center">
+                {vitrina.map((p, i) => {
+                  const actual = i === heroIdx % vitrina.length;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-label={`Ver ${p.name}`}
+                      aria-current={actual || undefined}
+                      onClick={() => setHeroIdx(i)}
+                      className="group flex h-8 items-center justify-center px-1"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full transition-all ${
+                          actual ? 'w-6 bg-ink' : 'w-1.5 bg-neutral-300 group-hover:bg-neutral-400'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
               </div>
             )}
             {/* neutral-400 sobre blanco da un contraste de 2,5 y la norma de
