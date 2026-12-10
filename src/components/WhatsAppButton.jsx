@@ -2,7 +2,7 @@ import { useCatalog } from '../context/CatalogContext.jsx';
 import { conReferencia, referidoActual } from '../lib/servicios.js';
 
 // Botón flotante de WhatsApp. Solo aparece si storeConfig.contacto.whatsapp tiene un número.
-export default function WhatsAppButton({ sobreBarra = false }) {
+export default function WhatsAppButton({ sobreBarra = false, sobreBarraInferior = false }) {
   const { storeConfig } = useCatalog();
   const whatsapp = storeConfig.contacto?.whatsapp || storeConfig.whatsapp;
   if (!whatsapp) return null;
@@ -23,7 +23,7 @@ export default function WhatsAppButton({ sobreBarra = false }) {
       // Más chico en el celular y, en la ficha, por encima de la barra de compra
       // (revisión de experiencia, 27/11/2026: tapaba botones y textos).
       className={`fixed right-3 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] shadow-lg transition-transform hover:scale-110 sm:right-5 sm:h-14 sm:w-14 ${
-        sobreBarra ? 'bottom-[5.5rem] lg:bottom-5' : 'bottom-4 sm:bottom-5'
+        sobreBarra ? 'bottom-[5.5rem] lg:bottom-5' : sobreBarraInferior ? 'bottom-[5rem] sm:bottom-5' : 'bottom-4 sm:bottom-5'
       }`}
     >
       <svg viewBox="0 0 32 32" className="h-6 w-6 fill-white sm:h-7 sm:w-7" aria-hidden="true">

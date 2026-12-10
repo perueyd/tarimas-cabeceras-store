@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
@@ -9,7 +9,11 @@ import { hayServicios, textosDeServicios } from '../lib/servicios.js';
 // cuatro cosas en un celular; aquí cabe todo: las categorías, el armador, el
 // seguimiento, la garantía, el Libro de Reclamaciones y el contacto. Es el
 // mismo en celular y en PC.
-export default function MenuLateral() {
+//
+// En el celular sube desde ABAJO, cerca del pulgar, y se abre con el botón
+// «Menú» de la barra inferior (`enBarra`, src/components/BarraInferior.jsx);
+// en la PC entra por la derecha (pedido del dueño, 10/12/2026).
+export default function MenuLateral({ enBarra = false }) {
   const catalog = useCatalog();
   const { storeConfig, categories = [] } = catalog;
   // 'cerrado' (no está en la página), 'abierto' o 'cerrando' (saliendo).
@@ -19,6 +23,7 @@ export default function MenuLateral() {
   const { pathname, search } = useLocation();
   const botonCerrar = useRef(null);
   const botonAbrir = useRef(null);
+  const idMenu = useId();
 
   // Al tocar un enlace la página cambia: el menú se cierra solo.
   useEffect(() => {
@@ -68,10 +73,23 @@ export default function MenuLateral() {
         onClick={() => setFase('abierto')}
         aria-label="Abrir menú"
         aria-expanded={abierto}
-        aria-controls="menu-lateral"
-        className="flex items-center justify-center rounded-lg px-1.5 text-xl leading-none text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+        aria-controls={idMenu}
+        className={
+          enBarra
+            ? 'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-500'
+            : 'flex items-center justify-center rounded-lg px-1.5 text-xl leading-none text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900'
+        }
       >
-        ⋮
+        {enBarra ? (
+          <>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            Menú
+          </>
+        ) : (
+          '⋮'
+        )}
       </button>
 
       {/* Va colgado de <body> (createPortal) y no dentro de la barra: la barra
@@ -91,11 +109,13 @@ export default function MenuLateral() {
           onClick={cerrar}
         />
         <aside
-          id="menu-lateral"
+          id={idMenu}
           role="dialog"
           aria-modal="true"
           aria-label="Menú"
-          className={`absolute bottom-0 right-0 top-0 flex w-[85vw] max-w-xs flex-col bg-white shadow-2xl ${
+          // Celular: hoja que sube desde abajo, con esquinas redondeadas.
+          // Desde 640 px: panel a la derecha, de arriba abajo.
+          className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:inset-x-auto sm:right-0 sm:top-0 sm:max-h-none sm:w-[85vw] sm:max-w-xs sm:rounded-none ${
             abierto ? 'menu-entra' : 'menu-sale'
           }`}
         >

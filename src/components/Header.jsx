@@ -5,7 +5,9 @@ import { LOGO_DE_FABRICA, logoEsImagen } from '../data/sitio.js';
 import { hayServicios, textosDeServicios } from '../lib/servicios.js';
 import MenuLateral from './MenuLateral.jsx';
 
-export default function Header() {
+// `conBarra`: en el celular hay botones abajo (BarraInferior). Entonces
+// arriba sobran «Tienda», el carrito y el ⋮, que ya están abajo.
+export default function Header({ conBarra = false }) {
   const { totalItems } = useCart();
   const catalog = useCatalog();
   const { storeConfig } = catalog;
@@ -19,6 +21,7 @@ export default function Header() {
   const { enVivo, anunciado } = catalog.live || {};
   const conLive = Boolean(enVivo || anunciado);
   const extras = Number(conServicios) + Number(conLive);
+  const soloPC = conBarra ? 'max-sm:hidden' : '';
 
   return (
     <header className="sticky top-0 z-20 border-b border-neutral-100 bg-white/80 backdrop-blur-md shadow-sm">
@@ -81,7 +84,7 @@ export default function Header() {
           )}
           <Link
             to="/tienda"
-            className="flex items-center text-neutral-600 font-medium transition-colors hover:text-neutral-900 hover:underline underline-offset-4"
+            className={`${soloPC} flex items-center text-neutral-600 font-medium transition-colors hover:text-neutral-900 hover:underline underline-offset-4`}
           >
             Tienda
           </Link>
@@ -101,7 +104,7 @@ export default function Header() {
           >
             Rastrear
           </Link>
-          <Link to="/carrito" className="relative flex items-center gap-2 text-neutral-600 font-medium transition-colors hover:text-neutral-900">
+          <Link to="/carrito" className={`${soloPC} relative flex items-center gap-2 text-neutral-600 font-medium transition-colors hover:text-neutral-900`}>
             <span>🛒</span>
             {totalItems > 0 && (
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">
@@ -109,7 +112,13 @@ export default function Header() {
               </span>
             )}
           </Link>
-          <MenuLateral />
+          {conBarra ? (
+            <span className="max-sm:hidden">
+              <MenuLateral />
+            </span>
+          ) : (
+            <MenuLateral />
+          )}
         </nav>
       </div>
     </header>
