@@ -509,7 +509,10 @@ añades una página con barra de compra propia abajo, añádela ahí.
 
 El menú se anima con `@keyframes` (`menu-entra` / `menu-sale` en
 `src/index.css`), no con transición: en Safari del iPhone la transición lo
-hacía entrar por el lado equivocado.
+hacía entrar por el lado equivocado. Mientras está abierto, la página de
+atrás se congela (`position: fixed`), porque en iOS `overflow: hidden` no
+basta. En el celular se cierra deslizándolo hacia abajo
+(`src/lib/deslizarParaCerrar.js`, `pruebas/deslizar-menu.test.js`).
 
 ## Verificar antes de dar algo por hecho
 

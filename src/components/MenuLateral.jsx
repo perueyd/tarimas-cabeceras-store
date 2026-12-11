@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { hayServicios, textosDeServicios } from '../lib/servicios.js';
+import { useDeslizarParaCerrar } from '../lib/deslizarParaCerrar.js';
 
 // Menú que se abre con los tres puntitos (⋮) y se desliza desde el costado
 // (pedido del dueño, 08/12/2026). La barra de arriba solo tiene sitio para
@@ -19,11 +20,15 @@ export default function MenuLateral({ enBarra = false }) {
   // 'cerrado' (no está en la página), 'abierto' o 'cerrando' (saliendo).
   const [fase, setFase] = useState('cerrado');
   const abierto = fase === 'abierto';
-  const cerrar = () => setFase((f) => (f === 'abierto' ? 'cerrando' : f));
+  const cerrar = useCallback(() => setFase((f) => (f === 'abierto' ? 'cerrando' : f)), []);
   const { pathname, search } = useLocation();
   const botonCerrar = useRef(null);
   const botonAbrir = useRef(null);
   const idMenu = useId();
+  const hoja = useRef(null);
+  const lista = useRef(null);
+  // En el celular, deslizar la hoja hacia abajo la cierra.
+  const { bajado, arrastrando } = useDeslizarParaCerrar(hoja, lista, abierto, cerrar);
 
   // Al tocar un enlace la página cambia: el menú se cierra solo.
   useEffect(() => {
@@ -121,6 +126,7 @@ export default function MenuLateral({ enBarra = false }) {
           onClick={cerrar}
         />
         <aside
+          ref={hoja}
           id={idMenu}
           role="dialog"
           aria-modal="true"
@@ -134,7 +140,14 @@ export default function MenuLateral({ enBarra = false }) {
           className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-2xl bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-2xl sm:inset-x-auto sm:right-0 sm:top-0 sm:max-h-none sm:w-[85vw] sm:max-w-xs sm:rounded-none supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:backdrop-blur-2xl supports-[backdrop-filter]:backdrop-saturate-150 ${
             abierto ? 'menu-entra' : 'menu-sale'
           }`}
+          // Sigue al dedo con `translate` y no con `transform`: la animación
+          // de entrada usa `transform` y, al quedarse fija, taparía este.
+          style={bajado ? { translate: `0 ${bajado}px`, transition: arrastrando ? 'none' : 'translate 200ms ease-out' } : undefined}
         >
+          {/* Asa: dice que la hoja se puede bajar con el dedo. Solo en el celular. */}
+          <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
+            <span className="h-1 w-10 rounded-full bg-neutral-900/20" />
+          </div>
           <div className="flex items-center justify-between border-b border-neutral-900/10 px-4 py-3">
             <span className="text-sm font-semibold tracking-[0.14em] text-neutral-900">MENÚ</span>
             <button
@@ -148,7 +161,7 @@ export default function MenuLateral({ enBarra = false }) {
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto overscroll-contain px-2 pb-6 text-sm">
+          <nav ref={lista} className="flex-1 overflow-y-auto overscroll-contain px-2 pb-6 text-sm">
             <p className={titulo}>Comprar</p>
             <Link to="/tienda" className={enlace}>Toda la tienda</Link>
             {activas.map((c) => (
