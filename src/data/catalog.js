@@ -109,15 +109,6 @@ export const storeConfig = {
     // Sección "Todo para tu hogar" (grilla de categorías).
     categoriasTitulo: 'Todo para tu hogar',
     categoriasDescripcion: 'Empezamos con tarimas y cabeceras. Muy pronto: melamina, salas, comedores y sofás cama.',
-    // Sección de 3 pasos ("Comprar es simple").
-    comoFunciona: {
-      titulo: 'Comprar es simple',
-      pasos: [
-        { titulo: 'Elige y personaliza', texto: 'Selecciona el modelo, el tamaño y el color que combine con tu espacio.' },
-        { titulo: 'Paga seguro', texto: 'Eliges cómo pagar al finalizar tu compra: en soles y sin complicaciones.' },
-        { titulo: 'Recíbelo en casa', texto: 'Coordinamos la entrega e instalación según tu distrito.' },
-      ],
-    },
     // Fila de confianza en el checkout (iconos + texto corto). Deja la lista
     // vacía para no mostrar nada.
     confianza: [

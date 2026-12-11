@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { hayServicios, textosDeServicios } from '../lib/servicios.js';
 import { useDeslizarParaCerrar } from '../lib/deslizarParaCerrar.js';
+import { abrirAsistente } from '../lib/abrirAsistente.js';
+import { NOMBRE_ASISTENTE } from '../data/sitio.js';
 
 // Menú que se abre con los tres puntitos (⋮) y se desliza desde el costado
 // (pedido del dueño, 08/12/2026). La barra de arriba solo tiene sitio para
@@ -183,6 +185,14 @@ export default function MenuLateral({ enBarra = false }) {
             <Link to="/garantia" className={enlace}>Mi garantía</Link>
 
             <p className={titulo}>Ayuda</p>
+            {/* El chat ya no flota sobre la página: se abre desde aquí. */}
+            <button
+              type="button"
+              onClick={() => { cerrar(); abrirAsistente(); }}
+              className={`${enlace} w-full text-left`}
+            >
+              💬 {NOMBRE_ASISTENTE} <span className="text-neutral-400">· responde al instante</span>
+            </button>
             {whatsapp && (
               <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className={enlace}>
                 Escríbenos por WhatsApp

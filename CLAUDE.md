@@ -167,7 +167,9 @@ campos es cerrada (`pedidoParaTaller`) y `pruebas/taller.test.js` lo vigila.
   como asistente virtual AUTOMÁTICO: regla fija, vale aunque la personalidad
   guardada diga otro nombre. Conoce el catálogo
   real vía `api/_bot-conocimiento.js`; el dueño edita su personalidad desde el
-  panel. Nunca inventa precios.
+  panel. Nunca inventa precios. **No tiene botón flotante** (pedido del dueño,
+  11/12/2026: solo queda el de WhatsApp): se abre desde el menú con
+  `abrirAsistente()` (`src/lib/abrirAsistente.js`).
 - **JARVIS** (`api/jarvis.js`) — solo admin, exige la clave. Ejecuta acciones de
   verdad con herramientas (`api/_jarvis-acciones.js`): abre secciones del panel,
   consulta ventas reales. Tiene modo voz por streaming. **Si el modelo pide una

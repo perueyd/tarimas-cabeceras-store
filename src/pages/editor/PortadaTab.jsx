@@ -13,15 +13,6 @@ import { Field, UploadButton, useReordenarScopes } from './comunes.jsx';
 // ============================================================
 // PÁGINA PRINCIPAL (textos, vínculos y palabra de la animación)
 // ============================================================
-const COMO_FUNCIONA_VACIO = {
-  titulo: 'Comprar es simple',
-  pasos: [
-    { titulo: '', texto: '' },
-    { titulo: '', texto: '' },
-    { titulo: '', texto: '' },
-  ],
-};
-
 export function PortadaTab({ catalog, api, flash }) {
   const [landing, setLanding] = useState({
     eyebrow: '',
@@ -35,7 +26,6 @@ export function PortadaTab({ catalog, api, flash }) {
     cta2Url: '',
     categoriasTitulo: '',
     categoriasDescripcion: '',
-    comoFunciona: COMO_FUNCIONA_VACIO,
     confianza: [],
     ...(catalog.storeConfig.landing || {}),
   });
@@ -56,28 +46,6 @@ export function PortadaTab({ catalog, api, flash }) {
   function removeConfianza(i) {
     setLanding((prev) => ({ ...prev, confianza: prev.confianza.filter((_, idx) => idx !== i) }));
   }
-  function setPaso(i, field, value) {
-    setLanding((prev) => ({
-      ...prev,
-      comoFunciona: {
-        ...prev.comoFunciona,
-        pasos: prev.comoFunciona.pasos.map((p, idx) => (idx === i ? { ...p, [field]: value } : p)),
-      },
-    }));
-  }
-  function addPaso() {
-    setLanding((prev) => ({
-      ...prev,
-      comoFunciona: { ...prev.comoFunciona, pasos: [...prev.comoFunciona.pasos, { titulo: '', texto: '' }] },
-    }));
-  }
-  function removePaso(i) {
-    setLanding((prev) => ({
-      ...prev,
-      comoFunciona: { ...prev.comoFunciona, pasos: prev.comoFunciona.pasos.filter((_, idx) => idx !== i) },
-    }));
-  }
-
   async function guardar() {
     setSaving(true);
     try {
@@ -137,37 +105,6 @@ export function PortadaTab({ catalog, api, flash }) {
           placeholder="Empezamos con tarimas y cabeceras..."
         />
       </div>
-
-      <p className="mb-1 mt-6 text-sm font-medium">Sección de pasos ("Comprar es simple")</p>
-      <p className="mb-4 text-xs text-neutral-400">
-        Los pasos que ve el cliente antes de comprar. Puedes agregar o quitar pasos — si los
-        quitas todos, la sección de pasos no se muestra (el botón "Ir a la tienda" sigue igual).
-      </p>
-      <Field label="Título de la sección" value={landing.comoFunciona.titulo} onChange={(v) => set('comoFunciona', { ...landing.comoFunciona, titulo: v })} placeholder="Comprar es simple" />
-      <div className="mt-3 space-y-3">
-        {landing.comoFunciona.pasos.map((paso, i) => (
-          <div key={i} className="rounded-lg bg-neutral-50 p-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-neutral-400">{i + 1}</span>
-              <input
-                value={paso.titulo}
-                onChange={(e) => setPaso(i, 'titulo', e.target.value)}
-                placeholder="Título del paso"
-                className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm outline-none focus:border-ink"
-              />
-              <button onClick={() => removePaso(i)} className="text-xs text-red-600 hover:underline">Eliminar</button>
-            </div>
-            <textarea
-              value={paso.texto}
-              onChange={(e) => setPaso(i, 'texto', e.target.value)}
-              rows={2}
-              placeholder="Texto del paso"
-              className="mt-2 w-full resize-none rounded-lg border border-neutral-300 px-3 py-1.5 text-sm outline-none focus:border-ink"
-            />
-          </div>
-        ))}
-      </div>
-      <button onClick={addPaso} className="mt-2 text-xs text-sky-700 hover:underline">+ Agregar paso</button>
 
       <p className="mb-1 mt-6 text-sm font-medium">Fila de confianza en el checkout</p>
       <p className="mb-4 text-xs text-neutral-400">

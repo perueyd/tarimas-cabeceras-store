@@ -37,17 +37,8 @@ const LANDING_DEFAULTS = {
   cta2Url: '/tienda?categoria=cabeceras',
   categoriasTitulo: 'Todo para tu hogar',
   categoriasDescripcion: 'Empezamos con tarimas y cabeceras. Muy pronto: melamina, salas, comedores y sofás cama.',
-  comoFunciona: {
-    titulo: 'Comprar es simple',
-    pasos: [
-      { titulo: 'Elige y personaliza', texto: 'Selecciona el modelo, el tamaño y el color que combine con tu espacio.' },
-      { titulo: 'Paga seguro', texto: 'Con tarjeta o Yape a través de Culqi, en soles y sin complicaciones.' },
-      { titulo: 'Recíbelo en casa', texto: 'Coordinamos la entrega e instalación según tu distrito.' },
-    ],
-  },
 };
 
-const GRID_COLS_SM = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' };
 
 export default function Landing() {
   const { categories, colors, storeConfig, products: todosProductos, currencyFormatter } = useCatalog();
@@ -348,7 +339,10 @@ export default function Landing() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
-          {categories.map((cat, i) => {
+          {/* Solo las categorías que se venden. Las «Próximamente» ocupaban
+              media sección prometiendo lo que aún no hay (pedido del dueño,
+              11/12/2026); aparecen solas al activarlas en el panel. */}
+          {categoriasActivas.map((cat, i) => {
             const inner = (
               <div
                 ref={addReveal}
@@ -357,26 +351,15 @@ export default function Landing() {
               >
                 <div className="flex items-start justify-between">
                   <h3 className="text-lg font-semibold text-neutral-900 sm:text-xl">{cat.label}</h3>
-                  {cat.active ? (
-                    <span className="translate-x-0 text-2xl text-neutral-400 transition-transform group-hover:translate-x-1">→</span>
-                  ) : (
-                    <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
-                      Próximamente
-                    </span>
-                  )}
+                  <span className="translate-x-0 text-2xl text-neutral-400 transition-transform group-hover:translate-x-1">→</span>
                 </div>
                 <p className="mt-3 text-sm text-neutral-600 leading-relaxed">
-                  {cat.description ||
-                    (cat.active
-                      ? 'Disponible ahora — elige tamaño y color.'
-                      : 'Estamos preparando esta línea. Vuelve pronto.')}
+                  {cat.description || 'Disponible ahora — elige tamaño y color.'}
                 </p>
               </div>
             );
-            return cat.active ? (
+            return (
               <Link key={cat.id} to={`/tienda?categoria=${cat.id}`} className="block transition-transform hover:scale-105">{inner}</Link>
-            ) : (
-              <div key={cat.id} className="cursor-default opacity-75 transition-opacity hover:opacity-100">{inner}</div>
             );
           })}
         </div>
@@ -385,41 +368,9 @@ export default function Landing() {
       {/* ================= SERVICIOS Y PORTAFOLIO ================= */}
       <ServiciosEnPortada />
 
-      {/* ================= CÓMO FUNCIONA ================= */}
-      <section className="border-t border-neutral-100 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 md:py-20">
-          <h2 ref={addReveal} className="reveal text-2xl font-bold tracking-tight sm:text-3xl">
-            {landing.comoFunciona.titulo}
-          </h2>
-          {landing.comoFunciona.pasos.length > 0 && (
-            <div className={`mt-10 grid grid-cols-1 gap-6 sm:gap-8 ${GRID_COLS_SM[Math.min(landing.comoFunciona.pasos.length, 4)] || 'sm:grid-cols-3'}`}>
-              {landing.comoFunciona.pasos.map((paso, i) => (
-                <div
-                  key={i}
-                  ref={addReveal}
-                  className="reveal rounded-xl border border-neutral-200 bg-neutral-50 p-6 sm:p-8 hover:shadow-md transition-shadow"
-                  style={{ transitionDelay: `${i * 80}ms` }}
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900 text-white font-bold text-lg">
-                    {i + 1}
-                  </div>
-                  <h3 className="mt-4 text-lg font-semibold text-neutral-900 sm:text-xl">{paso.titulo}</h3>
-                  <p className="mt-2 text-sm text-neutral-600 leading-relaxed">{paso.texto}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div ref={addReveal} className="reveal mt-12 text-center">
-            <Link
-              to="/tienda"
-              className="inline-block rounded-lg bg-neutral-900 px-8 py-3 text-sm font-semibold text-white transition hover:bg-black active:scale-95"
-            >
-              Ir a la tienda
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* «Comprar es simple» (3 pasos) se quitó el 11/12/2026, pedido del
+          dueño: repetía lo que ya dicen las tarjetas de arriba (pago contra
+          entrega, entrega, hechos a medida) y alargaba la portada. */}
 
       {/* ================= PREGUNTAS FRECUENTES ================= */}
       {Array.isArray(storeConfig.faq) && storeConfig.faq.length > 0 && (
