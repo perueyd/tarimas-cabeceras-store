@@ -44,7 +44,7 @@ NO guardamos los datos de tu tarjeta. El pago lo procesa íntegramente Culqi; no
 
 4. QUIÉN MÁS TRATA TUS DATOS
 Para funcionar usamos proveedores que actúan como encargados de tratamiento. Cada uno accede solo a lo imprescindible:
-· Culqi (Perú) — procesamiento de pagos con tarjeta, Yape, billeteras digitales, PagoEfectivo y Cuotéalo, junto con sus proveedores de prevención de fraude y de verificación 3-D Secure.
+· Culqi (Perú) — procesamiento de pagos con tarjeta, Yape, billeteras digitales y Cuotéalo, junto con sus proveedores de prevención de fraude y de verificación 3-D Secure.
 · Vercel Inc. (Estados Unidos) — alojamiento de la web y de las fotos.
 · Upstash (Estados Unidos) — base de datos donde se guardan los pedidos.
 · Groq Inc. (Estados Unidos) — asistente de chat, SOLO si lo usas. Recibe el texto de la conversación.
@@ -99,7 +99,7 @@ Todos los precios se muestran en soles (S/) e INCLUYEN el IGV. El precio que ves
 El contrato queda cerrado cuando confirmas tu pedido y recibimos tu pago o su comprobante (o, si elegiste pago contra entrega, cuando te confirmamos el pedido). Te enviamos un código de seguimiento para consultar el estado en cualquier momento.
 
 5. FORMAS DE PAGO
-Las formas de pago disponibles son las que ves al finalizar tu compra, según las tengamos activas: a través de Culqi (tarjeta de crédito o débito, también en cuotas; Yape; billeteras digitales; PagoEfectivo en banca móvil, agentes y bodegas; y Cuotéalo BCP), transferencia bancaria o pago contra entrega. Con tarjeta, el pago lo procesa Culqi y tu banco puede pedirte confirmar la compra; nosotros no vemos ni guardamos los datos de tu tarjeta. Las cuotas con tarjeta y el crédito de Cuotéalo los otorga tu banco o el BCP, con sus propias condiciones. Con PagoEfectivo tienes hasta la fecha de vencimiento que te mostramos para pagar el código; si vence sin pago, el pedido se cancela sin costo. Mientras confirmamos un pago que no es inmediato, tu pedido queda como "pago por verificar".
+Las formas de pago disponibles son las que ves al finalizar tu compra, según las tengamos activas: a través de Culqi (tarjeta de crédito o débito, también en cuotas; Yape; billeteras digitales y Cuotéalo BCP), transferencia bancaria o pago contra entrega. Con tarjeta, el pago lo procesa Culqi y tu banco puede pedirte confirmar la compra; nosotros no vemos ni guardamos los datos de tu tarjeta. Las cuotas con tarjeta y el crédito de Cuotéalo los otorga tu banco o el BCP, con sus propias condiciones. Si un medio te da un código o un QR para pagar después, tienes hasta la fecha de vencimiento que te mostramos; si vence sin pago, el pedido se cancela sin costo. Mientras confirmamos un pago que no es inmediato, tu pedido queda como "pago por verificar".
 
 6. ENTREGA
 Fabricamos a pedido. El plazo de entrega en Lima Metropolitana depende del producto: lo indicamos en su ficha y al finalizar la compra, donde eliges la fecha y el rango horario. Cuando la entrega del mismo día depende de la disponibilidad del taller, te la confirmamos por WhatsApp. Si por algún motivo no pudiéramos cumplir el plazo, te avisaremos y podrás elegir entre esperar o que te devolvamos el importe completo.

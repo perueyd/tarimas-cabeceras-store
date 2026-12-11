@@ -99,7 +99,7 @@ async function crear(req, res, llave) {
   const orden = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok || orden?.object !== 'order') {
     await avisarError('orden Culqi', `Culqi no creó la orden: ${respuesta.status} · ${orden?.type || ''} · ${orden?.merchant_message || ''}`.slice(0, 300));
-    return res.status(502).json({ error: 'No se pudieron preparar los pagos con PagoEfectivo o billeteras.' });
+    return res.status(502).json({ error: 'No se pudieron preparar los pagos con billeteras o Cuotéalo.' });
   }
 
   const pedido = {
@@ -264,7 +264,7 @@ export async function guardarPedidoDeOrden(id, llave) {
     ...datos,
     fecha: new Date().toISOString(),
     estado: pagado ? 'Pagado' : 'Pago por verificar',
-    metodo: `${pendiente.prueba ? 'PRUEBA de Culqi · ' : ''}${enlaceDeCuotealo(orden) ? 'Cuotéalo BCP (Culqi)' : 'PagoEfectivo / billetera / Cuotéalo (Culqi)'}`,
+    metodo: `${pendiente.prueba ? 'PRUEBA de Culqi · ' : ''}${enlaceDeCuotealo(orden) ? 'Cuotéalo BCP (Culqi)' : 'Billetera / Cuotéalo (Culqi)'}`,
     culqiOrderId: id,
     ...(orden.payment_code && { cip: orden.payment_code }),
   };

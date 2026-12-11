@@ -17,8 +17,11 @@ export function mediosDeCulqi(total, hayOrden, maxYape = 2000) {
     tarjeta: true,
     yape: t <= maxYape,
     billetera: hayOrden && t >= MINIMO_ORDEN && t <= 500,
-    bancaMovil: hayOrden && t >= MINIMO_ORDEN,
-    agente: hayOrden && t >= MINIMO_ORDEN,
+    // PagoEfectivo («Banca móvil o internet» y «Agentes y bodegas») NO se
+    // ofrece: decisión del dueño, 11/12/2026. Se apaga aquí y no en el panel
+    // de Culqi para que la ventana nunca lo enseñe, cree o no la orden.
+    bancaMovil: false,
+    agente: false,
     cuotealo: hayOrden && t >= 100,
   };
 }

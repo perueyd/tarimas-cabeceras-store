@@ -283,6 +283,11 @@ código (CIP) o un QR y paga después. Para eso (`api/_rutas/culqi-orden.js`):
    (`src/lib/cambiarPago.js`, en `sessionStorage`). Exige el código del
    pedido y nunca anula lo que Culqi ya cobró.
 
+**PagoEfectivo no se ofrece** (decisión del dueño, 11/12/2026): «Banca móvil
+o internet» y «Agentes y bodegas» están apagados en `mediosDeCulqi`. El código
+que entiende los CIP se conserva para pedidos antiguos y para cuando Cuotéalo
+manda al cliente a PagoEfectivo.
+
 Montos que acepta Culqi: billeteras con QR de S/ 6 a S/ 500, Cuotéalo desde
 S/ 100 (`src/lib/mediosCulqi.js`). Las cuotas con tarjeta de crédito viajan al
 cargo como `installments`.

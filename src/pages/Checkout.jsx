@@ -674,7 +674,7 @@ export default function Checkout() {
           entregaFecha: form.entregaFecha,
           entregaHorario: slot ? slot.label : '',
           porVerificar: data.estado !== 'Pagado',
-          metodo: 'PagoEfectivo, billetera o Cuotéalo (Culqi)',
+          metodo: 'Billetera o Cuotéalo (Culqi)',
           cip: data.cip,
           venceCip: data.vence,
           cuotealo: data.cuotealo,
