@@ -105,11 +105,12 @@ export default function App() {
   // En la constancia los botones flotantes (WhatsApp y chat) tapaban la tabla
   // en el celular y salían al imprimirla o guardarla en PDF.
   const enLaConstancia = pathname === '/constancia';
-  // En la ficha, el carrito y el pago el chat tapaba la barra y los botones de
-  // compra en el celular (revisión de experiencia, 27/11/2026). Ahí se queda
-  // solo el WhatsApp, más chico; en la ficha, por encima de la barra.
+  // En la ficha el WhatsApp va por encima de la barra de compra.
   const enLaFicha = pathname.startsWith('/producto/');
-  const sinChat = enLaFicha || pathname === '/checkout' || pathname === '/carrito' || pathname === '/taller';
+  // El chat ya no tiene botón flotante (11/12/2026, el dueño se quedó solo
+  // con el de WhatsApp): se abre desde el menú. Sin botón no tapa nada, así
+  // que está en todas las páginas de la tienda menos el taller (privado).
+  const sinChat = pathname === '/taller';
   // Celular: botones abajo (src/lib/barraInferior.js). Con la barra, lo de
   // abajo de la página y los botones flotantes suben lo que mide (4 rem).
   const conBarra = mostrarBarraInferior(pathname);
@@ -155,18 +156,16 @@ export default function App() {
         <>
           <Footer />
           {!enElLive && !enLaConstancia && (
-            <>
-              <WhatsAppButton sobreBarra={enLaFicha} sobreBarraInferior={conBarra} />
-              {/* Si el chat no se puede cargar, se queda sin chat; el resto de
-                  la página sigue en pie (antes se caía la página entera). */}
-              {!sinChat && (
-                <ErrorBoundary silencioso>
-                  <Suspense fallback={null}>
-                    <ChatbotWidget sobreBarraInferior={conBarra} />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
-            </>
+            <WhatsAppButton sobreBarra={enLaFicha} sobreBarraInferior={conBarra} />
+          )}
+          {/* Si el chat no se puede cargar, se queda sin chat; el resto de
+              la página sigue en pie (antes se caía la página entera). */}
+          {!sinChat && (
+            <ErrorBoundary silencioso>
+              <Suspense fallback={null}>
+                <ChatbotWidget sobreBarraInferior={conBarra} />
+              </Suspense>
+            </ErrorBoundary>
           )}
           {conBarra && <BarraInferior />}
           <AvisoCookies />

@@ -25,13 +25,15 @@ test('con la tarjeta apagada se encuentran los textos que todavía la prometen',
   const { textosQueMencionanTarjeta } = await import('../src/lib/metodosPago.js');
   const cfg = {
     footer: { paymentText: 'Pagos procesados de forma segura con Culqi.' },
-    landing: { comoFunciona: { pasos: [{ texto: 'Elige tu medida.' }, { texto: 'Con tarjeta o Yape a través de Culqi.' }] } },
+    // Los pasos «Comprar es simple» de la portada ya no se muestran
+    // (11/12/2026): aunque sigan guardados, no cuentan.
+    landing: { comoFunciona: { pasos: [{ texto: 'Con tarjeta o Yape a través de Culqi.' }] } },
     faq: [{ q: '¿Cómo puedo pagar?', a: 'Aceptamos Yape/Plin y tarjeta.' }, { q: '¿Hacen envíos?', a: 'Sí, a todo Lima.' }],
     cuotasTexto: 'sin intereses con tu tarjeta',
     legal: { terminosTexto: '4. CONTRATO\nSe cierra al pagar.\n\n5. FORMAS DE PAGO\nAceptamos tarjeta y Yape a través de Culqi. En los pagos directos…' },
   };
   const hallados = textosQueMencionanTarjeta(cfg).map((h) => h.donde);
-  assert.equal(hallados.length, 4, JSON.stringify(hallados));
+  assert.equal(hallados.length, 3, JSON.stringify(hallados));
   assert.ok(hallados.some((d) => d.includes('Logo y colores')));
   assert.ok(hallados.some((d) => d.includes('¿Cómo puedo pagar?')));
   assert.ok(!hallados.some((d) => d.includes('cuotas')), 'las cuotas no se muestran si no hay número de cuotas');

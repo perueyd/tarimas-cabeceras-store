@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { NOMBRE_ASISTENTE } from '../data/sitio.js';
+import { EVENTO_ABRIR_ASISTENTE } from '../lib/abrirAsistente.js';
 
 // `messages` vive en el componente padre a propósito: este panel se desmonta
 // al cerrarlo, así que si el estado estuviera aquí la conversación se perdería
@@ -247,6 +248,14 @@ export default function ChatbotWidget({ sobreBarraInferior = false }) {
     setMounted(true);
   }, []);
 
+  // Se abre desde el menú («Asistente virtual»): ya no hay botón flotante
+  // (pedido del dueño, 11/12/2026). El menú avisa con este evento.
+  useEffect(() => {
+    const abrir = () => { setMinimizado(false); setIsOpen(true); };
+    window.addEventListener(EVENTO_ABRIR_ASISTENTE, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_ASISTENTE, abrir);
+  }, []);
+
   if (!mounted) return null;
 
 
@@ -263,24 +272,6 @@ export default function ChatbotWidget({ sobreBarraInferior = false }) {
           <span className="text-sm font-medium">
             {ultimaRespuesta ? 'El asistente respondió' : 'Seguir conversando'}
           </span>
-        </button>
-      )}
-
-      {!isOpen && !minimizado && (
-        <button
-          onClick={() => setIsOpen(true)}
-          // Justo ENCIMA del botón de WhatsApp. Antes los dos estaban en la
-          // esquina inferior derecha casi en la misma posición, así que el
-          // chat tapaba el de WhatsApp y no se podía tocar.
-          className={`fixed right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg transition-all hover:scale-110 hover:shadow-xl sm:bottom-24 sm:right-5 sm:h-14 sm:w-14 ${sobreBarraInferior ? 'bottom-[8.5rem]' : 'bottom-[4.5rem]'}`}
-          title="Abrir chat (IA responde al instante)"
-          aria-label="Chat support"
-        >
-          <span className="text-xl sm:text-2xl">💬</span>
-          {/* Aviso de que la charla sigue ahí donde se dejó. */}
-          {messages.length > 1 && (
-            <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-amber-400" />
-          )}
         </button>
       )}
 
