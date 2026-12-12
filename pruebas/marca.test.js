@@ -149,3 +149,23 @@ test('index.html apunta a la misma dirección que el resto del proyecto', () => 
       `Cámbialo en index.html (og:image, og:url y twitter:image).`
   );
 });
+
+// Fallo que evita: las direcciones viejas (*.vercel.app) abrían la tienda igual
+// que la nueva, así que Google seguía enseñando «corporacionagamenon.vercel.app»
+// en los resultados (lo vio el dueño, 12/12/2026). Ahora mandan a la nueva con
+// una redirección permanente, que es la señal que Google usa para cambiarla.
+// /api/ no se redirige: un aviso de Culqi apuntado a la dirección vieja se perdería.
+test('las direcciones viejas mandan a la nueva, menos /api/', async () => {
+  const { SITIO_URL } = await import('../src/data/sitio.js');
+  const { redirects } = JSON.parse(leer('vercel.json'));
+  const r = redirects.find((x) => x.has?.[0]?.type === 'host');
+  assert.equal(r.permanent, true);
+  assert.ok(r.destination.startsWith(`${SITIO_URL}/`));
+  const host = new RegExp(`^${r.has[0].value}$`);
+  for (const h of ['corporacionagamenon.vercel.app', 'eydperu.vercel.app', 'tarimas-cabeceras-store.vercel.app']) assert.ok(host.test(h), h);
+  // Las vistas previas de Vercel (otras direcciones) y el dominio propio no.
+  for (const h of ['www.corporacionagamenon.com', 'tarimas-cabeceras-store-git-x-enmanuel.vercel.app']) assert.equal(host.test(h), false, h);
+  const ruta = new RegExp(`^${r.source.replace(/^\/:ruta/, '/')}$`);
+  assert.ok(ruta.test('/tienda'));
+  assert.equal(ruta.test('/api/culqi-webhook'), false);
+});

@@ -13,8 +13,9 @@ qué — mantén ese estilo.
   noviembre de 2026; sin «www» redirige aquí; la dirección vive en
   `src/data/sitio.js`). Las anteriores
   `corporacionagamenon.vercel.app`, `eydperu.vercel.app` y
-  `tarimas-cabeceras-store.vercel.app` siguen abriendo la tienda, pero ya no se
-  usan en enlaces ni en `robots.txt`.
+  `tarimas-cabeceras-store.vercel.app` REDIRIGEN a la principal (redirección
+  permanente en `vercel.json`, 12/12/2026: Google seguía mostrando la vieja).
+  `/api/` no se redirige, por si algún aviso (Culqi) apunta a la vieja.
 - Stack: React + Vite · funciones serverless de Vercel en `api/` · Redis Upstash
   · Tailwind · Culqi (pagos) · Groq (los dos asistentes de IA)
 
