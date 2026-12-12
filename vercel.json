@@ -1,4 +1,12 @@
 {
+  "redirects": [
+    {
+      "source": "/:ruta((?!api/).*)",
+      "has": [{ "type": "host", "value": "(corporacionagamenon|eydperu|tarimas-cabeceras-store)\\.vercel\\.app" }],
+      "destination": "https://www.corporacionagamenon.com/:ruta",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     {

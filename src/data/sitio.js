@@ -10,8 +10,8 @@
 // Dominio propio desde noviembre de 2026. La principal lleva «www» porque así
 // quedó en Vercel (lo recomienda: corporacionagamenon.com sin www redirige
 // aquí). Los enlaces apuntan directo a la principal para ahorrar ese salto.
-// Las direcciones anteriores (corporacionagamenon.vercel.app, eydperu.vercel.app)
-// siguen abriendo la tienda.
+// Las direcciones anteriores (*.vercel.app) redirigen aquí desde el 12/12/2026
+// (`redirects` de vercel.json), para que Google deje de mostrarlas.
 export const SITIO_URL = 'https://www.corporacionagamenon.com';
 
 export function urlSeguimiento(codigo) {
