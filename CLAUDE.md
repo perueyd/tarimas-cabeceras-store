@@ -289,8 +289,11 @@ o internet» y «Agentes y bodegas» están apagados en `mediosDeCulqi`. El cód
 que entiende los CIP se conserva para pedidos antiguos y para cuando Cuotéalo
 manda al cliente a PagoEfectivo.
 
-Montos que acepta Culqi: billeteras con QR de S/ 6 a S/ 500, Cuotéalo desde
-S/ 100 (`src/lib/mediosCulqi.js`). Las cuotas con tarjeta de crédito viajan al
+**Por Culqi solo van tarjeta y Cuotéalo** (decisión del dueño, 15/12/2026):
+Yape y billeteras con QR se apagaron en `mediosDeCulqi` para no pagar la
+comisión; el Yape se cobra directo al número del negocio (método «Yape» de
+Panel → Pagos). La orden solo se crea desde S/ 100, el mínimo de Cuotéalo
+(`MINIMO_CUOTEALO`). Las cuotas con tarjeta de crédito viajan al
 cargo como `installments`.
 
 ## Cupones: reservar y devolver

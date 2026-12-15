@@ -20,7 +20,7 @@ import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
 import { codigoDelLive } from '../lib/live.js';
 import { conRecarga } from '../lib/cargarPieza.js';
 import { esLlaveDePrueba } from '../lib/culqiPrueba.js';
-import { mediosDeCulqi, MINIMO_ORDEN } from '../lib/mediosCulqi.js';
+import { mediosDeCulqi, MINIMO_CUOTEALO } from '../lib/mediosCulqi.js';
 import { fechaLegible, primerCampoQueFalta } from '../lib/camposCheckout.js';
 import { borrarParaCambiar, guardarParaCambiar, leerParaCambiar } from '../lib/cambiarPago.js';
 import { reportarError } from '../lib/reportarError.js';
@@ -67,7 +67,6 @@ function detalleDePrueba(donde, e = {}) {
 // —los que más gastan— la ventana de Culqi les ofrecería pagar con Yape y el
 // cobro se caería sin explicación. Por encima del tope se ofrece solo tarjeta,
 // que no tiene ese límite, y se dice por qué.
-const MAX_YAPE = 2000;
 
 // Respaldo si el negocio aún no guardó su propia fila de confianza (o si
 // guardó una configuración de portada de antes de que existiera este campo).
@@ -149,7 +148,7 @@ export default function Checkout() {
   // encenderla allí la mostraría también a los clientes, sin llave para cobrar.
   const pm = { ...metodosActivos(storeConfig.paymentMethods), ...(CULQI_DE_PRUEBA && { culqi: true }) };
   const metodosDisponibles = [
-    { key: 'culqi', title: 'Tarjeta o Yape', subtitle: 'Confirmación automática (Culqi)' },
+    { key: 'culqi', title: 'Tarjeta', subtitle: 'También en cuotas o con Cuotéalo BCP · Confirmación automática (Culqi)' },
     { key: 'yape', title: 'Yape', subtitle: 'Escanea el QR o envía al número' },
     { key: 'plin', title: 'Plin', subtitle: 'Escanea el QR o envía al número' },
     { key: 'transferencia', title: 'Transferencia', subtitle: 'Cuenta bancaria' },
@@ -595,15 +594,14 @@ export default function Checkout() {
     setStatus('idle');
 
     culqiRef.current?.close?.();
-    // Para PagoEfectivo, billeteras y Cuotéalo Culqi pide una ORDEN creada
-    // antes de abrir la ventana (docs.culqi.com → Órdenes de pago). Si no se
-    // puede crear, se abre igual con tarjeta y Yape: nunca se pierde la venta.
+    // Cuotéalo necesita una ORDEN creada antes de abrir la ventana
+    // (docs.culqi.com → Órdenes de pago). Si no se puede crear, se abre igual
+    // con tarjeta: nunca se pierde la venta. Por debajo del mínimo de
+    // Cuotéalo ni se intenta: sería una orden que nadie puede usar.
     setStatus('preparando');
-    // Por menos de S/ 6 Culqi no crea la orden (src/lib/mediosCulqi.js): ni
-    // se intenta, así no queda un error en el panel por cada compra chica.
-    const orderId = totalConDescuento >= MINIMO_ORDEN ? await crearOrdenDeCulqi() : null;
+    const orderId = totalConDescuento >= MINIMO_CUOTEALO ? await crearOrdenDeCulqi() : null;
     setStatus('idle');
-    const medios = mediosDeCulqi(totalConDescuento, Boolean(orderId), MAX_YAPE);
+    const medios = mediosDeCulqi(totalConDescuento, Boolean(orderId));
     const culqi = new window.CulqiCheckout(CULQI_PUBLIC_KEY, {
       settings: {
         title: NOMBRE_TIENDA,
@@ -617,8 +615,7 @@ export default function Checkout() {
       options: {
         lang: 'es',
         modal: true,
-        // Todos los medios de Culqi (pedido del dueño, 25/11/2026), cada uno
-        // dentro de los montos que Culqi acepta (ver mediosDeCulqi). Las
+        // Tarjeta y Cuotéalo (ver mediosDeCulqi, decisión del 15/12/2026). Las
         // cuotas con tarjeta de crédito las elige el cliente en la ventana.
         installments: true,
         paymentMethods: medios,
@@ -674,7 +671,7 @@ export default function Checkout() {
           entregaFecha: form.entregaFecha,
           entregaHorario: slot ? slot.label : '',
           porVerificar: data.estado !== 'Pagado',
-          metodo: 'Billetera o Cuotéalo (Culqi)',
+          metodo: 'Cuotéalo BCP (Culqi)',
           cip: data.cip,
           venceCip: data.vence,
           cuotealo: data.cuotealo,
@@ -1203,13 +1200,7 @@ export default function Checkout() {
                   key={m.key}
                   active={metodoPago === m.key}
                   onClick={() => setMetodoPago(m.key)}
-                  /* Por encima del tope de Yape esta opción solo puede cobrar con
-                     tarjeta, así que prometer Yape aquí llevaría al cliente a una
-                     ventana donde esa opción ya no está. Se decide al DIBUJAR y no al
-                     armar la lista de arriba: allí el total todavía no está calculado,
-                     y usarlo ahí no da error al compilar — revienta la página entera
-                     al abrir el checkout. */
-                  title={m.key === 'culqi' && totalConDescuento > MAX_YAPE ? 'Tarjeta' : m.title}
+                  title={m.title}
                   subtitle={m.subtitle}
                 />
               ))}
@@ -1341,16 +1332,8 @@ export default function Checkout() {
               >
                 {status === 'paying'
                   ? 'Procesando pago...'
-                  : totalConDescuento <= MAX_YAPE
-                    ? 'Pagar con tarjeta o Yape'
-                    : 'Pagar con tarjeta'}
+                  : 'Pagar con tarjeta'}
               </button>
-              {totalConDescuento > MAX_YAPE && (
-                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
-                  Yape permite pagar hasta S/ 2,000 de una vez y tu pedido pasa ese monto,
-                  así que este pago va con tarjeta. También puedes pagarlo por transferencia.
-                </p>
-              )}
               <p className="mt-3 text-center text-xs text-neutral-400">
                 Pago seguro procesado por Culqi. No almacenamos los datos de tu tarjeta.
               </p>
