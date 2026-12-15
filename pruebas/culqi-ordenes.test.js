@@ -166,18 +166,13 @@ test('solo se aceptan ids con la forma de Culqi y avisos de órdenes', () => {
   assert.equal(idDeOrdenDelAviso({ type: 'order.status.changed', data: '{"id":"ord_test_AbC123xyz"}' }), 'ord_test_AbC123xyz');
 });
 
-test('medios de Culqi según los montos que acepta Culqi', () => {
-  // PagoEfectivo (banca móvil y agentes) quedó fuera por decisión del dueño
-  // (11/12/2026): no debe volver a aparecer en la ventana de pago.
-  assert.deepEqual(mediosDeCulqi(220, true), { tarjeta: true, yape: true, billetera: true, bancaMovil: false, agente: false, cuotealo: true });
-  assert.equal(mediosDeCulqi(600, true).billetera, false, 'billeteras con QR: hasta S/ 500');
+// Por Culqi solo van tarjeta y Cuotéalo (dueño, 15/12/2026): Yape y billeteras
+// se cobran directo para no pagar la comisión, y PagoEfectivo se quitó el
+// 11/12/2026. Si alguno vuelve a aparecer en la ventana, el dueño paga de más.
+test('medios de Culqi: solo tarjeta y Cuotéalo', () => {
+  assert.deepEqual(mediosDeCulqi(220, true), { tarjeta: true, yape: false, billetera: false, bancaMovil: false, agente: false, cuotealo: true });
   assert.equal(mediosDeCulqi(80, true).cuotealo, false, 'Cuotéalo: desde S/ 100');
-  assert.deepEqual(mediosDeCulqi(220, false), { tarjeta: true, yape: true, billetera: false, bancaMovil: false, agente: false, cuotealo: false }, 'sin orden, solo tarjeta y Yape');
-  assert.equal(mediosDeCulqi(2500, true, 2000).yape, false);
-  assert.equal(mediosDeCulqi(1, true).billetera, false, 'Culqi no crea órdenes por menos de S/ 6');
-  assert.equal(mediosDeCulqi(6, true).billetera, true);
-  assert.equal(mediosDeCulqi(6, true).agente, false, 'sin PagoEfectivo en agentes');
-  assert.equal(mediosDeCulqi(6, true).bancaMovil, false, 'sin PagoEfectivo en banca móvil');
+  assert.deepEqual(mediosDeCulqi(220, false), { tarjeta: true, yape: false, billetera: false, bancaMovil: false, agente: false, cuotealo: false }, 'sin orden, solo tarjeta');
 });
 
 test('cuotas: solo de 2 a 48', () => {

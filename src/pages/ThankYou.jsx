@@ -109,7 +109,7 @@ export default function ThankYou() {
           {/* Si el BCP no aprueba, su página manda al cliente a PagoEfectivo y
               se quedaba ahí sin saber cómo volver (lo vio el dueño, 27/11/2026). */}
           <p className="mt-2 text-xs text-sky-900">
-            Si el BCP no te aprueba, vuelve a esta página y pulsa «Cambiar forma de pago» para pagar con tarjeta, Yape u
+            Si el BCP no te aprueba, vuelve a esta página y pulsa «Cambiar forma de pago» para pagar con tarjeta u
             otro medio.
           </p>
           <a
