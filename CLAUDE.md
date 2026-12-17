@@ -531,6 +531,11 @@ cabecera, en un solo bloque `sticky` de `App.jsx`; `--alto-cabecera` dice
 cuánto tapan, para lo que se pega debajo o salta a un ancla. **Lo que promete tiene que ser verdad**: si el
 pago con tarjeta está apagado, los mensajes de tarjeta o cuotas se ocultan
 solos (`pruebas/anuncio.test.js`).
+Cada mensaje lleva a su sitio (`destinoDe`): tarjeta y cuotas → `/tienda`;
+«link de pago» → WhatsApp pidiendo el link; cualquier otro → WhatsApp citando
+el mensaje. La ficha dice «Págalo en cuotas» junto al precio con la misma
+condición (`textoDeCuotas` en `src/lib/mediosCulqi.js`): sin tarjeta no sale,
+y Cuotéalo solo desde S/ 100. Nunca se dice cuánto sale cada cuota.
 
 ## Botones abajo en el celular: `src/components/BarraInferior.jsx`
 

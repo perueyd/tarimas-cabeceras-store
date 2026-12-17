@@ -21,3 +21,18 @@ export function mediosDeCulqi(total, hayOrden) {
     cuotealo: hayOrden && t >= MINIMO_CUOTEALO,
   };
 }
+
+/**
+ * La línea «Págalo en cuotas» junto al precio de la ficha (pedido del dueño,
+ * 17/12/2026). Solo si el pago con tarjeta (Culqi) está encendido: prometer
+ * cuotas que el pago no ofrece es publicidad engañosa (Ley 29571). Cuotéalo
+ * solo se nombra desde su mínimo. No dice cuánto sale cada cuota: los
+ * intereses los pone el banco de cada cliente.
+ */
+export function textoDeCuotas(conTarjeta, precio) {
+  const p = Number(precio) || 0;
+  if (!conTarjeta || p <= 0) return '';
+  return p >= MINIMO_CUOTEALO
+    ? 'Págalo en cuotas con tarjeta de crédito o con Cuotéalo BCP'
+    : 'Págalo en cuotas con tu tarjeta de crédito';
+}

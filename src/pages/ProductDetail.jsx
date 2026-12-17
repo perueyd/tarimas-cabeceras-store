@@ -19,6 +19,7 @@ import { seCotiza, soloSeCotiza } from '../lib/cotizar.js';
 import CotizarMedida from '../components/CotizarMedida.jsx';
 import { enlaceWhatsApp, mensajePedirLink, whatsappDelNegocio } from '../lib/linkPago.js';
 import { metodosActivos } from '../lib/metodosPago.js';
+import { textoDeCuotas } from '../lib/mediosCulqi.js';
 import { fotoDeGaleria, avisoDeVariante } from '../lib/variantesFoto.js';
 
 // La cámara de realidad aumentada pesa, y la mayoría de visitas no la abre.
@@ -603,6 +604,12 @@ export default function ProductDetail() {
                 {currencyFormatter.format(unitPrice / storeConfig.cuotasNumero)}
               </span>
               {storeConfig.cuotasTexto ? ` ${storeConfig.cuotasTexto}` : ''}
+            </p>
+          )}
+
+          {!soloCotizar && textoDeCuotas(metodosActivos(storeConfig.paymentMethods).culqi, unitPrice) && (
+            <p className="mt-1 text-sm text-emerald-700">
+              💳 {textoDeCuotas(metodosActivos(storeConfig.paymentMethods).culqi, unitPrice)}
             </p>
           )}
 

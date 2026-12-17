@@ -91,7 +91,7 @@ export function PortadaTab({ catalog, api, flash }) {
       )}
       <label className="mt-3 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={anuncio.whatsapp} onChange={(e) => setAnuncio({ whatsapp: e.target.checked })} />
-        Al tocarla, abrir WhatsApp («Hola, quiero pagar mi pedido con link de pago»)
+        Los mensajes que no hablan de tarjeta o cuotas abren WhatsApp al tocarlos (los de tarjeta y cuotas llevan a la tienda)
       </label>
       <div className="mt-3 rounded-lg bg-ink px-4 py-2 text-center text-xs font-medium text-white">
         {vistaFranja ? vistaFranja.mensajes[0] : <span className="opacity-60">La franja no se mostrará</span>}
