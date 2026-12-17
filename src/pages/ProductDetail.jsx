@@ -1008,11 +1008,11 @@ function ReviewsSection({ productId }) {
   }
 
   return (
-    <section id="opiniones" className="mt-16 scroll-mt-24 border-t border-neutral-200 pt-10">
+    <section id="opiniones" className="mt-16 scroll-mt-[calc(var(--alto-cabecera,68px)+28px)] border-t border-neutral-200 pt-10">
       <div className="flex flex-wrap items-center gap-4">
         {/* El id de arriba es el destino del enlace que el dueño manda por
             WhatsApp a quien ya recibió su pedido (urlOpinion en sitio.js), y
-            scroll-mt-24 deja hueco para la cabecera pegajosa: sin eso el
+            el margen de scroll deja hueco para la cabecera pegajosa: sin eso el
             título llega tapado. */}
         <h2 className="text-xl font-semibold tracking-tight">Opiniones</h2>
         {promedio ? (

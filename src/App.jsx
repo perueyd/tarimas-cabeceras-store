@@ -6,7 +6,8 @@ import { initAnalytics, trackPageView } from './lib/analytics.js';
 import { contarVisita } from './lib/visitas.js';
 import Header from './components/Header.jsx';
 import FranjaAnuncio from './components/FranjaAnuncio.jsx';
-import { mostrarFranja } from './lib/anuncio.js';
+import { anuncioParaMostrar, mostrarFranja } from './lib/anuncio.js';
+import { useCatalog } from './context/CatalogContext.jsx';
 import Footer from './components/Footer.jsx';
 import WhatsAppButton from './components/WhatsAppButton.jsx';
 import BarraInferior from './components/BarraInferior.jsx';
@@ -116,14 +117,26 @@ export default function App() {
   // Celular: botones abajo (src/lib/barraInferior.js). Con la barra, lo de
   // abajo de la página y los botones flotantes suben lo que mide (4 rem).
   const conBarra = mostrarBarraInferior(pathname);
+  // La franja y la cabecera van juntas y pegadas arriba al bajar (pedido del
+  // dueño, 17/12/2026: «que al deslizar se quede fijo»). `--alto-cabecera`
+  // dice cuánto tapan, para lo que se pega debajo o salta a un ancla.
+  const { storeConfig } = useCatalog();
+  const conFranja = !enElPanel && mostrarFranja(pathname) && Boolean(anuncioParaMostrar(storeConfig));
 
   return (
-    <div className={`flex min-h-screen flex-col ${conBarra ? 'max-sm:pb-16' : ''}`}>
+    <div
+      className={`flex min-h-screen flex-col ${conBarra ? 'max-sm:pb-16' : ''}`}
+      style={{ '--alto-cabecera': conFranja ? '112px' : '76px' }}
+    >
       <AnalyticsTracker />
       <ScrollToTop />
-      {/* Franja de anuncio arriba de todo (tarjetas, cuotas, link de pago). */}
-      {!enElPanel && mostrarFranja(pathname) && <FranjaAnuncio />}
-      {!enElPanel && <Header conBarra={conBarra} />}
+      {/* Franja de anuncio (tarjetas, cuotas, link de pago) y cabecera, pegadas arriba. */}
+      {!enElPanel && (
+        <div className="sticky top-0 z-20">
+          {conFranja && <FranjaAnuncio />}
+          <Header conBarra={conBarra} />
+        </div>
+      )}
       <div className="flex-1">
         <Suspense
           fallback={

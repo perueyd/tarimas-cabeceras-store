@@ -755,7 +755,7 @@ export default function Servicios() {
 
         {/* ================= PLANES ================= */}
         {(planes.length > 0 || editando) && (
-          <section id="planes" className="scroll-mt-24 bg-white">
+          <section id="planes" className="scroll-mt-[calc(var(--alto-cabecera,68px)+28px)] bg-white">
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6 sm:py-20">
               <Texto
                 as="h2"
@@ -899,7 +899,7 @@ export default function Servicios() {
 
         {/* ================= PORTAFOLIO ================= */}
         {(proyectos.length > 0 || editando) && (
-          <section id="portafolio" className="scroll-mt-24 border-t border-neutral-100 bg-white">
+          <section id="portafolio" className="scroll-mt-[calc(var(--alto-cabecera,68px)+28px)] border-t border-neutral-100 bg-white">
             <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6 sm:py-20">
               <Texto
                 as="h2"

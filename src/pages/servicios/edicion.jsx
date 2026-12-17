@@ -250,7 +250,7 @@ export function BarraDeEdicion({ ed }) {
   const color =
     ed.estado.tipo === 'error' ? 'text-red-200' : ed.estado.tipo === 'ok' ? 'text-green-200' : 'text-white/80';
   return (
-    <div className="sticky top-[68px] z-10 bg-sky-700 text-white shadow">
+    <div className="sticky top-[var(--alto-cabecera,68px)] z-10 bg-sky-700 text-white shadow">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 text-sm sm:px-6">
         <p>
           <strong>✏️ Estás editando.</strong> Toca cualquier texto con borde punteado y escribe; cada tarjeta trae sus
