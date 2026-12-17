@@ -104,6 +104,17 @@ html {
   }
 }
 
+/* Franja de anuncio (src/components/FranjaAnuncio.jsx): cada mensaje entra
+   con un fundido corto. Sin animación si se pidió menos movimiento. */
+@keyframes franja-entra {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.franja-entra { animation: franja-entra 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .franja-entra { animation: none; }
+}
+
 /* Touch-friendly en móvil */
 @media (hover: none) and (pointer: coarse) {
   button, a { min-height: 44px; min-width: 44px; }

@@ -9,6 +9,7 @@
 
 import { useState } from 'react';
 import { Field, UploadButton, useReordenarScopes } from './comunes.jsx';
+import { anuncioGuardado, anuncioParaMostrar, LARGO_MAXIMO } from '../../lib/anuncio.js';
 
 // ============================================================
 // PÁGINA PRINCIPAL (textos, vínculos y palabra de la animación)
@@ -28,8 +29,17 @@ export function PortadaTab({ catalog, api, flash }) {
     categoriasDescripcion: '',
     confianza: [],
     ...(catalog.storeConfig.landing || {}),
+    // Se guarda completa (con los mensajes de fábrica si nunca se tocó),
+    // para que lo que el dueño ve aquí sea lo que se publica.
+    anuncio: anuncioGuardado(catalog.storeConfig),
   });
   const [saving, setSaving] = useState(false);
+  const anuncio = landing.anuncio;
+  function setAnuncio(cambios) {
+    setLanding((prev) => ({ ...prev, anuncio: { ...prev.anuncio, ...cambios } }));
+  }
+  // Lo que verá el cliente con lo escrito ahora (sin guardar todavía).
+  const vistaFranja = anuncioParaMostrar({ ...catalog.storeConfig, landing });
 
   function set(field, value) {
     setLanding((prev) => ({ ...prev, [field]: value }));
@@ -60,7 +70,34 @@ export function PortadaTab({ catalog, api, flash }) {
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5">
-      <p className="mb-1 text-sm font-medium">Textos del inicio (hero)</p>
+      <p className="mb-1 text-sm font-medium">Franja de anuncio (arriba de toda la tienda)</p>
+      <p className="mb-3 text-xs text-neutral-400">
+        Una cinta negra con mensajes cortos que van cambiando solos. Un mensaje por línea, de hasta{' '}
+        {LARGO_MAXIMO} letras. Los que hablan de tarjeta o cuotas se ocultan solos si apagas el pago con
+        tarjeta en Pagos.
+      </p>
+      <label className="mb-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={anuncio.activo} onChange={(e) => setAnuncio({ activo: e.target.checked })} />
+        Mostrar la franja
+      </label>
+      <textarea
+        value={anuncio.mensajes.join('\n')}
+        onChange={(e) => setAnuncio({ mensajes: e.target.value.split('\n') })}
+        rows={4}
+        className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-ink"
+      />
+      {anuncio.mensajes.some((m) => m.trim().length > LARGO_MAXIMO) && (
+        <p className="mt-1 text-xs text-amber-700">Hay un mensaje de más de {LARGO_MAXIMO} letras: se cortará.</p>
+      )}
+      <label className="mt-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={anuncio.whatsapp} onChange={(e) => setAnuncio({ whatsapp: e.target.checked })} />
+        Al tocarla, abrir WhatsApp («Hola, quiero pagar mi pedido con link de pago»)
+      </label>
+      <div className="mt-3 rounded-lg bg-ink px-4 py-2 text-center text-xs font-medium text-white">
+        {vistaFranja ? vistaFranja.mensajes[0] : <span className="opacity-60">La franja no se mostrará</span>}
+      </div>
+
+      <p className="mb-1 mt-8 text-sm font-medium">Textos del inicio (hero)</p>
       <p className="mb-4 text-xs text-neutral-400">
         Lo primero que ve el cliente al entrar a tu web.
       </p>
