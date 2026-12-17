@@ -514,7 +514,9 @@ Pedido del dueño, 17/12/2026: una cinta negra arriba de toda la tienda con
 mensajes cortos que van cambiando (tarjetas, cuotas, link de pago por
 WhatsApp). Se edita en Panel → Mi página → Página principal y se guarda en
 `storeConfig.landing.anuncio`. No sale en el panel, el taller ni la
-constancia (`mostrarFranja`). **Lo que promete tiene que ser verdad**: si el
+constancia (`mostrarFranja`). Va pegada arriba al bajar, junto con la
+cabecera, en un solo bloque `sticky` de `App.jsx`; `--alto-cabecera` dice
+cuánto tapan, para lo que se pega debajo o salta a un ancla. **Lo que promete tiene que ser verdad**: si el
 pago con tarjeta está apagado, los mensajes de tarjeta o cuotas se ocultan
 solos (`pruebas/anuncio.test.js`).
 

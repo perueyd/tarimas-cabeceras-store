@@ -24,7 +24,7 @@ export default function Header({ conBarra = false }) {
   const soloPC = conBarra ? 'max-sm:hidden' : '';
 
   return (
-    <header className="sticky top-0 z-20 border-b border-neutral-100 bg-white/80 backdrop-blur-md shadow-sm">
+    <header className="border-b border-neutral-100 bg-white/80 backdrop-blur-md shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
         {/* Logo — Editable desde panel */}
         <Link to="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
