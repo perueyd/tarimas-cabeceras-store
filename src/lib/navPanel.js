@@ -99,7 +99,7 @@ export const SECCIONES = [
     icono: 'pantalla',
     items: [
       { id: 'branding', label: 'Logo y colores', claves: 'marca contacto correo pie' },
-      { id: 'portada', label: 'Página principal' },
+      { id: 'portada', label: 'Página principal', claves: 'franja anuncio banda eslogan' },
       { id: 'vitrina', label: 'Vitrina animada' },
       { id: 'garantias', label: 'Garantías de portada' },
       { id: 'faq', label: 'Preguntas frecuentes' },

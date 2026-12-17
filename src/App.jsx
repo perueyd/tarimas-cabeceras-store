@@ -5,6 +5,8 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { initAnalytics, trackPageView } from './lib/analytics.js';
 import { contarVisita } from './lib/visitas.js';
 import Header from './components/Header.jsx';
+import FranjaAnuncio from './components/FranjaAnuncio.jsx';
+import { mostrarFranja } from './lib/anuncio.js';
 import Footer from './components/Footer.jsx';
 import WhatsAppButton from './components/WhatsAppButton.jsx';
 import BarraInferior from './components/BarraInferior.jsx';
@@ -119,6 +121,8 @@ export default function App() {
     <div className={`flex min-h-screen flex-col ${conBarra ? 'max-sm:pb-16' : ''}`}>
       <AnalyticsTracker />
       <ScrollToTop />
+      {/* Franja de anuncio arriba de todo (tarjetas, cuotas, link de pago). */}
+      {!enElPanel && mostrarFranja(pathname) && <FranjaAnuncio />}
       {!enElPanel && <Header conBarra={conBarra} />}
       <div className="flex-1">
         <Suspense

@@ -508,6 +508,16 @@ Mejoras del 08/12/2026 (pedido del dueño), todas con pruebas:
   por `useAppDelPanel()`. Sin service worker a propósito (guardaría copias
   viejas del panel tras cada publicación).
 
+## Franja de anuncio: `src/lib/anuncio.js`
+
+Pedido del dueño, 17/12/2026: una cinta negra arriba de toda la tienda con
+mensajes cortos que van cambiando (tarjetas, cuotas, link de pago por
+WhatsApp). Se edita en Panel → Mi página → Página principal y se guarda en
+`storeConfig.landing.anuncio`. No sale en el panel, el taller ni la
+constancia (`mostrarFranja`). **Lo que promete tiene que ser verdad**: si el
+pago con tarjeta está apagado, los mensajes de tarjeta o cuotas se ocultan
+solos (`pruebas/anuncio.test.js`).
+
 ## Botones abajo en el celular: `src/components/BarraInferior.jsx`
 
 Pedido del dueño, 10/12/2026: en el celular la tienda lleva una barra fija
