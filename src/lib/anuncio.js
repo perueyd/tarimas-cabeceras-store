@@ -33,8 +33,8 @@ export function anuncioGuardado(storeConfig = {}) {
 }
 
 /**
- * Lo que se pinta: los mensajes (limpios, sin vacíos) y adónde lleva al
- * tocarla. `null` si no hay nada que mostrar.
+ * Lo que se pinta: los mensajes (limpios, sin vacíos) y adónde lleva cada
+ * uno al tocarlo (`destinos`, mismo orden). `null` si no hay nada que mostrar.
  */
 export function anuncioParaMostrar(storeConfig = {}) {
   const { activo, mensajes, whatsapp } = anuncioGuardado(storeConfig);
@@ -46,11 +46,27 @@ export function anuncioParaMostrar(storeConfig = {}) {
     .filter((m) => conTarjeta || !HABLA_DE_TARJETA.test(m));
   if (!lista.length) return null;
   const numero = String(storeConfig.contacto?.whatsapp || storeConfig.whatsapp || '').replace(/\D/g, '');
-  const enlace =
-    whatsapp && numero
-      ? `https://wa.me/${numero}?text=${encodeURIComponent('Hola, quiero pagar mi pedido con link de pago.')}`
-      : null;
-  return { mensajes: lista, enlace };
+  return { mensajes: lista, destinos: lista.map((m) => destinoDe(m, whatsapp ? numero : '')) };
+}
+
+const HABLA_DE_LINK = /link de pago/i;
+
+/**
+ * Adónde lleva cada mensaje al tocarlo (pedido del dueño, 17/12/2026: que
+ * cada uno lleve a su sitio). Tarjeta y cuotas → a la tienda, a elegir qué
+ * comprar. Link de pago → WhatsApp pidiendo el link. Cualquier otro (p. ej.
+ * «Nuevo: chapas y cerraduras») → WhatsApp citando ese mensaje, para que el
+ * dueño sepa de qué le hablan. Sin WhatsApp, esos dos no llevan a ningún lado.
+ */
+export function destinoDe(mensaje, numero = '') {
+  if (!HABLA_DE_LINK.test(mensaje) && HABLA_DE_TARJETA.test(mensaje)) {
+    return { href: '/tienda', interno: true, accion: 'Ver productos' };
+  }
+  if (!numero) return null;
+  const texto = HABLA_DE_LINK.test(mensaje)
+    ? 'Hola, quiero pagar mi pedido con link de pago.'
+    : `Hola, vi en su página: «${mensaje.replace(/^[^\p{L}\p{N}]+/u, '')}». ¿Me dan más información?`;
+  return { href: `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, interno: false, accion: 'Escríbenos' };
 }
 
 /** Páginas donde la franja estorba: el panel, el taller (privado) y la constancia (se imprime). */
