@@ -17,6 +17,8 @@ import { trackAddToCart } from '../lib/analytics.js';
 import { getUnitPrice } from '../lib/pricing.js';
 import { seCotiza, soloSeCotiza } from '../lib/cotizar.js';
 import CotizarMedida from '../components/CotizarMedida.jsx';
+import { enlaceWhatsApp, mensajePedirLink, whatsappDelNegocio } from '../lib/linkPago.js';
+import { metodosActivos } from '../lib/metodosPago.js';
 import { fotoDeGaleria, avisoDeVariante } from '../lib/variantesFoto.js';
 
 // La cámara de realidad aumentada pesa, y la mayoría de visitas no la abre.
@@ -100,11 +102,20 @@ export default function ProductDetail() {
   // la primera impresión nunca sale "plomo" por el filtro de desaturado.
   const [colorElegido, setColorElegido] = useState(false);
   const [descripcionAbierta, setDescripcionAbierta] = useState(false);
-  // Altura de la cabecera fija de la tienda: la foto se pega justo debajo.
+  // Altura de lo que va pegado arriba (franja de anuncio + cabecera): la foto
+  // se pega justo debajo. Se mide el BLOQUE entero y se vuelve a medir si
+  // cambia: la franja aparece cuando llega el catálogo, después de montar la
+  // ficha, y con solo la cabecera la foto quedaba tapada 36 px (17/12/2026).
   const [alturaCabecera, setAlturaCabecera] = useState(64);
   useEffect(() => {
-    const h = document.querySelector('header')?.offsetHeight;
-    if (h) setAlturaCabecera(h);
+    const bloque = document.querySelector('header')?.parentElement;
+    if (!bloque) return undefined;
+    const medir = () => setAlturaCabecera(bloque.offsetHeight || 64);
+    medir();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const obs = new ResizeObserver(medir);
+    obs.observe(bloque);
+    return () => obs.disconnect();
   }, []);
 
 
@@ -191,6 +202,23 @@ export default function ProductDetail() {
     [product, sizeId, opciones]
   );
   const unitPrice = priceInfo?.unitPrice ?? 0;
+  // Sin color elegido todavía no se nombra ninguno: el mensaje diría un color
+  // que el cliente no escogió.
+  const enlaceLinkDePago =
+    product && unitPrice > 0 && metodosActivos(storeConfig.paymentMethods).linkPago
+      ? enlaceWhatsApp(
+          whatsappDelNegocio(storeConfig),
+          mensajePedirLink({
+            producto: product.name,
+            medida: availableSizes.length > 1 ? sizes.find((s) => s.id === sizeId)?.label : undefined,
+            color: colorElegido ? selectedColor?.label : undefined,
+            color2: colorElegido && dosTelas ? selectedColor2?.label : undefined,
+            opciones: (priceInfo?.detalle || []).map((d) => `${d.grupoLabel}: ${d.valorLabel}`),
+            cantidad: qty,
+            total: unitPrice * qty,
+          })
+        )
+      : null;
   // Imagen según color y tamaño: foto propia del color, si no la del tamaño,
   // si no la imagen base teñida (ver resolveProductImage).
   const img = product ? resolveProductImage(product, selectedColor?.id, sizeId) : null;
@@ -745,6 +773,19 @@ export default function ProductDetail() {
               Comprar ahora
             </button>
           </div>
+          {/* Pedir el link de pago por WhatsApp con todo lo elegido ya escrito
+              (dueño, 17/12/2026: lo crea en su Culqi Full). Solo si el método
+              está encendido en Panel → Pagos y hay número de WhatsApp. */}
+          {enlaceLinkDePago && (
+            <a
+              href={enlaceLinkDePago}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#25D366] px-6 py-3 text-sm font-medium text-[#128C4A] transition hover:bg-[#25D366]/10"
+            >
+              🔗 Pedir link de pago por WhatsApp
+            </a>
+          )}
           {seCotiza(product) && (
             <CotizarMedida producto={product} color={colorElegido ? selectedColor?.label : undefined} whatsapp={storeConfig.whatsapp} abierto={false} />
           )}

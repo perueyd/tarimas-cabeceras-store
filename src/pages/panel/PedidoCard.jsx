@@ -357,12 +357,13 @@ export function PedidoCard({ o, onUpdate, onDelete, currencyFormatter, getColorB
                 <option>Plin</option>
                 <option>Transferencia bancaria</option>
                 <option>Contra entrega</option>
+                <option>Link de pago</option>
                 <option>Tarjeta (Culqi)</option>
                 <option>Yape (Culqi)</option>
                 <option>Tarjeta/Yape (Culqi)</option>
                 {/* El que tenga el pedido, aunque no esté en la lista (p. ej. PagoEfectivo):
                     si no, el selector enseñaba «Yape» y el dueño cobraba como si lo fuera. */}
-                {!['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Tarjeta (Culqi)', 'Yape (Culqi)', 'Tarjeta/Yape (Culqi)', 'Yape/Plin'].includes(o.metodo) && <option>{o.metodo}</option>}
+                {!['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Link de pago', 'Tarjeta (Culqi)', 'Yape (Culqi)', 'Tarjeta/Yape (Culqi)', 'Yape/Plin'].includes(o.metodo) && <option>{o.metodo}</option>}
                 {/* Solo para pedidos antiguos, de cuando Yape y Plin iban juntos. */}
                 {o.metodo === 'Yape/Plin' && <option>Yape/Plin</option>}
               </select>

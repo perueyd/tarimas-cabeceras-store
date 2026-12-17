@@ -28,6 +28,7 @@ const NOMBRES_DE_PAGO = {
   plin: 'Plin',
   transferencia: 'transferencia bancaria',
   contraEntrega: 'pago contra entrega (en efectivo, al recibir)',
+  linkPago: 'link de pago por WhatsApp',
 };
 
 // Plazos y formas de pago salen de la MISMA configuración que usa el pago, no

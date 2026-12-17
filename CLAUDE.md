@@ -296,6 +296,18 @@ Panel → Pagos). La orden solo se crea desde S/ 100, el mínimo de Cuotéalo
 (`MINIMO_CUOTEALO`). Las cuotas con tarjeta de crédito viajan al
 cargo como `installments`.
 
+## Link de pago por WhatsApp: `src/lib/linkPago.js`
+
+Pedido del dueño, 17/12/2026: tiene Culqi Full y crea links de pago desde su
+app. Dos caminos, ninguno cobra en la web:
+- **Ficha del producto**: botón «Pedir link de pago por WhatsApp» con el
+  modelo, la medida, el color, las opciones y el precio ya escritos (solo
+  nombra lo que el cliente eligió).
+- **Pago**: método «Link de pago» (`linkPago`, encendido de fábrica, se apaga
+  en Panel → Pagos). Registra el pedido como «Pago por verificar» con el
+  precio del SERVIDOR; el dueño crea el link por ese monto y lo marca pagado.
+  `'Link de pago'` está en `METODOS_MANUALES` de `api/orders.js` (hay prueba).
+
 ## Cupones: reservar y devolver
 
 El uso de un cupón se reserva ANTES de cobrar (`reservaDeCupon()` en
