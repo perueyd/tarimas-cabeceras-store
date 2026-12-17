@@ -14,6 +14,9 @@ export function metodosActivos(pm = {}) {
     // Pagar al recibir. Apagado salvo que el dueño lo encienda: compromete
     // fabricar un mueble a medida antes de haber cobrado nada.
     contraEntrega: pm.contraEntrega ?? false,
+    // Link de pago por WhatsApp (Culqi Full del dueño, 17/12/2026). Encendido
+    // de fábrica: el dueño ya tiene con qué crear los links.
+    linkPago: pm.linkPago ?? true,
     ...resto,
     yape: pm.yape ?? yapePlin ?? true,
     plin: pm.plin ?? yapePlin ?? true,

@@ -72,7 +72,7 @@ export default function PagosTab({ catalog, api, flash, adminKey }) {
 
   async function guardar() {
     const pm = data.paymentMethods;
-    if (!pm.culqi && !pm.yape && !pm.plin && !pm.transferencia && !pm.contraEntrega) {
+    if (!pm.culqi && !pm.yape && !pm.plin && !pm.transferencia && !pm.contraEntrega && !pm.linkPago) {
       alert('Deja al menos un método de pago activo — si los apagas todos, nadie podrá pagar.');
       return;
     }
@@ -118,10 +118,11 @@ export default function PagosTab({ catalog, api, flash, adminKey }) {
         <h3 className="mb-4 text-lg font-semibold">Métodos de pago habilitados</h3>
         <div className="space-y-2">
           {[
-            ['culqi', 'Culqi (tarjeta, o Yape dentro de Culqi) — se confirma solo'],
+            ['culqi', 'Culqi en la web (tarjeta y Cuotéalo) — se confirma solo'],
             ['yape', 'Yape directo (QR o número) — lo confirmas tú'],
             ['plin', 'Plin directo (QR o número) — lo confirmas tú'],
             ['transferencia', 'Transferencia bancaria — la confirmas tú'],
+            ['linkPago', 'Link de pago por WhatsApp — lo creas en tu Culqi Full y lo confirmas tú'],
             ['contraEntrega', 'Pago contra entrega — cobras en efectivo al repartir'],
           ].map(([clave, texto]) => (
             <label key={clave} className="flex items-center gap-3">

@@ -24,11 +24,11 @@ function adelantoDelPedido(montoFinal, storeConfig) {
   return adelanto > 0 ? { adelanto, saldo } : {};
 }
 
-const METODOS_VALIDOS = ['Yape', 'Plin', 'Transferencia bancaria', ...Object.values(METODO_CULQI), 'Yape/Plin', 'Contra entrega'];
+const METODOS_VALIDOS = ['Yape', 'Plin', 'Transferencia bancaria', ...Object.values(METODO_CULQI), 'Yape/Plin', 'Contra entrega', 'Link de pago'];
 // Lo que puede mandar el pago para un pedido SIN cobro automático (el
 // Checkout usa estos mismos nombres). Antes se guardaba cualquier texto, y un
 // pedido sin pagar podía aparecer en el panel como «Tarjeta (Culqi)».
-const METODOS_MANUALES = ['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega'];
+const METODOS_MANUALES = ['Yape', 'Plin', 'Transferencia bancaria', 'Contra entrega', 'Link de pago'];
 
 // POST   -> registra un pedido (pagos manuales: Yape/Plin directo, transferencia).
 // GET    -> ?code=  seguimiento público de UN pedido (sin datos sensibles, sin clave).

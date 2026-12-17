@@ -20,6 +20,7 @@ import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
 import { codigoDelLive } from '../lib/live.js';
 import { conRecarga } from '../lib/cargarPieza.js';
 import { esLlaveDePrueba } from '../lib/culqiPrueba.js';
+import { METODO_LINK_DE_PAGO, mensajePedidoConLink } from '../lib/linkPago.js';
 import { mediosDeCulqi, MINIMO_CUOTEALO } from '../lib/mediosCulqi.js';
 import { fechaLegible, primerCampoQueFalta } from '../lib/camposCheckout.js';
 import { borrarParaCambiar, guardarParaCambiar, leerParaCambiar } from '../lib/cambiarPago.js';
@@ -152,10 +153,11 @@ export default function Checkout() {
     { key: 'yape', title: 'Yape', subtitle: 'Escanea el QR o envía al número' },
     { key: 'plin', title: 'Plin', subtitle: 'Escanea el QR o envía al número' },
     { key: 'transferencia', title: 'Transferencia', subtitle: 'Cuenta bancaria' },
+    { key: 'linkPago', title: 'Link de pago', subtitle: 'Te lo enviamos por WhatsApp y pagas con tarjeta desde tu celular' },
     { key: 'contraEntrega', title: 'Pago contra entrega', subtitle: 'Pagas al recibir tu pedido' },
   ].filter((m) => pm[m.key]);
   // Cómo se registra cada método en el pedido (y luego en la boleta).
-  const METODO_PEDIDO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia bancaria', contraEntrega: 'Contra entrega' };
+  const METODO_PEDIDO = { yape: 'Yape', plin: 'Plin', transferencia: 'Transferencia bancaria', contraEntrega: 'Contra entrega', linkPago: METODO_LINK_DE_PAGO };
   const cuentaDirecta = metodoPago === 'yape' || metodoPago === 'plin' ? billetera(storeConfig, metodoPago) : null;
 
   useEffect(() => {
@@ -805,7 +807,9 @@ export default function Checkout() {
 
       if (storeConfig.whatsapp) {
         const msg = encodeURIComponent(
-          metodoLabel === 'Contra entrega'
+          metodoLabel === METODO_LINK_DE_PAGO
+            ? mensajePedidoConLink({ nombre: form.nombre, codigo: data.code, monto: montoFinal })
+            : metodoLabel === 'Contra entrega'
             ? adelanto > 0
               ? `Hola, soy ${form.nombre}. Acabo de hacer mi pedido *${data.code}* por ${currencyFormatter.format(montoFinal)} y ya envié el adelanto de ${currencyFormatter.format(adelanto)}. Aquí va mi comprobante; el saldo de ${currencyFormatter.format(saldo)} lo pago al recibirlo.`
               : `Hola, soy ${form.nombre}. Acabo de hacer mi pedido *${data.code}* por ${currencyFormatter.format(montoFinal)}, para pagar al recibirlo. Quedo atento a la coordinación de la entrega.`
@@ -1212,6 +1216,18 @@ export default function Checkout() {
             </p>
           )}
 
+          {metodoPago === 'linkPago' && (
+            <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+              <p className="font-medium">Así funciona</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Registra tu pedido con el botón de abajo. Se abrirá WhatsApp con tu pedido escrito: envíanos ese mensaje.</li>
+                <li>Te mandamos el link de pago por {currencyFormatter.format(totalConDescuento)}.</li>
+                <li>Pagas con tu tarjeta desde el celular y confirmamos tu pedido.</li>
+              </ol>
+              <p className="mt-2 text-xs text-sky-800">Respondemos en nuestro horario de atención. Tu pedido queda guardado mientras tanto.</p>
+            </div>
+          )}
+
           {metodoPago === 'contraEntrega' && (
             <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
               {adelanto > 0 ? (
@@ -1346,7 +1362,9 @@ export default function Checkout() {
             >
               {status === 'paying'
                 ? 'Registrando pedido...'
-                : metodoPago === 'contraEntrega'
+                : metodoPago === 'linkPago'
+                  ? 'Registrar pedido y pedir mi link de pago'
+                  : metodoPago === 'contraEntrega'
                   ? adelanto > 0
                     ? 'Ya pagué el adelanto — registrar pedido'
                     : 'Confirmar pedido — pago al recibir'

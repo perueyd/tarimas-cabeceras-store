@@ -93,7 +93,9 @@ export default function ThankYou() {
         {porVerificar
           ? state?.pagoCulqi
             ? 'Recibimos tu pedido. Quedará confirmado automáticamente apenas Culqi nos avise que pagaste. No necesitas enviarnos el comprobante.'
-            : `Recibimos tu pedido. Quedará confirmado apenas verifiquemos tu pago por ${state?.metodo || 'el método elegido'}. Si aún no nos enviaste tu comprobante por WhatsApp, hazlo para agilizar la confirmación.`
+            : state?.metodo === 'Link de pago'
+              ? 'Recibimos tu pedido. Te enviaremos el link de pago por WhatsApp; si aún no nos mandaste el mensaje, escríbenos con tu código de pedido. Lo confirmamos apenas pagues.'
+              : `Recibimos tu pedido. Quedará confirmado apenas verifiquemos tu pago por ${state?.metodo || 'el método elegido'}. Si aún no nos enviaste tu comprobante por WhatsApp, hazlo para agilizar la confirmación.`
           : 'Tu pago se procesó correctamente. Guarda tu código de pedido: con él ves el estado, tu constancia y tu garantía.'}
       </p>
       {/* Cuotéalo BCP: el pago se termina en la página del BCP. Culqi la abre
