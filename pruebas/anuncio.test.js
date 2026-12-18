@@ -63,3 +63,34 @@ test('la línea de cuotas de la ficha no promete lo que el pago no tiene', () =>
   assert.doesNotMatch(textoDeCuotas(true, 99), /Cuotéalo/);
   assert.match(textoDeCuotas(true, 100), /Cuotéalo BCP/);
 });
+
+// Logos de medios de pago (pedido del dueño, 18/12/2026, con su Culqi Full).
+// El fallo que evita: enseñar Visa o Apple Pay como si se pagara así en la
+// web cuando la tarjeta está apagada, o cuando solo se puede por link de pago.
+test('logos de pago: cada grupo solo si esa forma de pago está encendida', async () => {
+  const { mediosAceptados } = await import('../src/lib/mediosAceptados.js');
+  const todo = mediosAceptados({ paymentMethods: { culqi: true, yape: true, plin: false, linkPago: true } }, []);
+  assert.deepEqual(todo.map((g) => g.titulo), ['Tarjeta en la web', 'Directo a nuestra cuenta', 'Con link de pago por WhatsApp']);
+  assert.ok(!todo[0].marcas.includes('Apple Pay'), 'Apple Pay no se cobra en la web');
+  assert.ok(todo[2].marcas.includes('Apple Pay'));
+  assert.ok(!todo[1].marcas.includes('Plin'), 'Plin apagado no se enseña');
+  assert.ok(!todo[1].marcas.includes('Contra entrega'), 'sin productos marcados no se ofrece contra entrega');
+  const sinTarjeta = mediosAceptados({ paymentMethods: { culqi: false, linkPago: false } }, []);
+  assert.ok(!sinTarjeta.some((g) => g.marcas.includes('Visa')));
+});
+
+test('franja: la guardada igual a la de fábrica anterior recibe los mensajes nuevos', () => {
+  const anteriores = ['💳 Aceptamos tarjetas de crédito y débito', '📆 Paga en cuotas o con Cuotéalo BCP', '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp'];
+  assert.deepEqual(anuncioParaMostrar({ landing: { anuncio: { mensajes: anteriores } } }).mensajes, MENSAJES_DE_FABRICA);
+  // La que el dueño cambió se respeta.
+  assert.deepEqual(anuncioParaMostrar({ landing: { anuncio: { mensajes: ['Hola'] } } }).mensajes, ['Hola']);
+  for (const m of MENSAJES_DE_FABRICA) assert.ok(m.length <= LARGO_MAXIMO, m);
+});
+
+test('franja: sin tarjeta no nombra Visa; sin link de pago no lo ofrece', () => {
+  const sinTarjeta = anuncioParaMostrar({ paymentMethods: { culqi: false } }).mensajes;
+  for (const m of sinTarjeta) assert.doesNotMatch(m, /visa|mastercard|cuota/i, m);
+  assert.ok(sinTarjeta.some((m) => /Apple Pay/.test(m)), 'Apple Pay va por el link de pago, no por la web');
+  const sinLink = anuncioParaMostrar({ paymentMethods: { linkPago: false } }).mensajes;
+  for (const m of sinLink) assert.doesNotMatch(m, /link de pago/i, m);
+});

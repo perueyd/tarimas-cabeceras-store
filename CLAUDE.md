@@ -557,6 +557,19 @@ el mensaje. La ficha dice «Págalo en cuotas» junto al precio con la misma
 condición (`textoDeCuotas` en `src/lib/mediosCulqi.js`): sin tarjeta no sale,
 y Cuotéalo solo desde S/ 100. Nunca se dice cuánto sale cada cuota.
 
+## Logos de medios de pago: `src/lib/mediosAceptados.js`
+
+Pedido del dueño, 18/12/2026 (hoja de su Culqi Full). El pie de página
+(`MediosDePago.jsx`) enseña los medios por grupos, cada uno solo si está
+encendido en Panel → Pagos: tarjeta en la web (Visa, Mastercard, Amex,
+Diners), directo (Yape, Plin, transferencia, contra entrega si hay productos
+marcados) y con link de pago (además Apple Pay, Google Pay y billeteras).
+**Apple Pay y Google Pay no se cobran en la web**, solo por link de pago: no
+los pongas en el grupo de la web. Son etiquetas de texto, sin imágenes.
+La franja de fábrica los nombra; una franja guardada igual a la de fábrica
+anterior recibe los mensajes nuevos (`MENSAJES_ANTERIORES`), y los de link
+de pago se ocultan si se apaga `linkPago` (`pruebas/anuncio.test.js`).
+
 ## Botones abajo en el celular: `src/components/BarraInferior.jsx`
 
 Pedido del dueño, 10/12/2026: en el celular la tienda lleva una barra fija
