@@ -1,6 +1,66 @@
 import { useState } from 'react';
 import { UploadButton } from './editor/comunes.jsx';
-import { metodosActivos, textosQueMencionanTarjeta } from '../lib/metodosPago.js';
+import { aceptaContraEntrega, metodosActivos, textosQueMencionanTarjeta } from '../lib/metodosPago.js';
+
+// Qué productos se pueden pagar al recibir (pedido del dueño, 18/12/2026).
+// Cada casilla guarda al momento, como la pestaña Stock. Ninguno viene
+// marcado: se activan uno por uno (ver aceptaContraEntrega).
+function ProductosContraEntrega({ catalog, api, flash }) {
+  const productos = (catalog.products || []).filter((p) => !p.esServicio);
+  const [marcados, setMarcados] = useState(() => new Set(productos.filter(aceptaContraEntrega).map((p) => p.id)));
+  const [guardando, setGuardando] = useState(false);
+
+  async function cambiar(lista, si) {
+    setGuardando(true);
+    try {
+      for (const p of lista) await api('POST', 'product', { ...p, contraEntrega: si });
+      setMarcados((prev) => {
+        const nuevo = new Set(prev);
+        for (const p of lista) (si ? nuevo.add(p.id) : nuevo.delete(p.id));
+        return nuevo;
+      });
+      flash(lista.length === 1
+        ? `«${lista[0].name}» ${si ? 'ya acepta' : 'ya no acepta'} pago contra entrega.`
+        : `${lista.length} productos ${si ? 'aceptan' : 'ya no aceptan'} pago contra entrega.`);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const visibles = productos.filter((p) => !p.oculto);
+  return (
+    <div className="mt-4 max-w-xl">
+      <p className="text-sm font-medium text-neutral-700">¿Qué productos aceptan pago contra entrega?</p>
+      <p className="mt-1 text-xs text-neutral-500">
+        Marca solo los que quieras cobrar al recibir. Si el carrito lleva uno sin marcar, el cliente no verá esta
+        opción. Se guarda al momento. {marcados.size === 0 && <strong>Ahora ninguno lo acepta.</strong>}
+      </p>
+      <div className="mt-2 flex gap-2 text-xs">
+        <button type="button" disabled={guardando} onClick={() => cambiar(visibles.filter((p) => !marcados.has(p.id)), true)} className="rounded-lg border border-neutral-300 px-3 py-1.5 disabled:opacity-50">
+          Marcar todos
+        </button>
+        <button type="button" disabled={guardando} onClick={() => cambiar(productos.filter((p) => marcados.has(p.id)), false)} className="rounded-lg border border-neutral-300 px-3 py-1.5 disabled:opacity-50">
+          Quitar todos
+        </button>
+      </div>
+      <ul className="mt-2 divide-y divide-neutral-100 rounded-xl border border-neutral-200">
+        {productos.map((p) => (
+          <li key={p.id}>
+            <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm">
+              <span className="min-w-0 truncate">
+                {p.name}
+                {p.oculto && <span className="ml-2 text-xs text-neutral-400">(oculto)</span>}
+              </span>
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={marcados.has(p.id)} disabled={guardando} onChange={(e) => cambiar([p], e.target.checked)} />
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 // Número, titular y QR de una billetera (Yape o Plin).
 function Billetera({ nombre, campo, data, setData, adminKey }) {
@@ -185,6 +245,7 @@ export default function PagosTab({ catalog, api, flash, adminKey }) {
             </span>
           </label>
         )}
+        {data.paymentMethods.contraEntrega && <ProductosContraEntrega catalog={catalog} api={api} flash={flash} />}
       </section>
 
       <button

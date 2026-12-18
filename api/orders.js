@@ -14,6 +14,7 @@ import { leerDatosComprobante, revisarComprobante } from '../src/lib/documento.j
 import { referidoValido } from '../src/lib/servicios.js';
 import { numeroDeComprobante } from '../src/lib/constancia.js';
 import { METODO_CULQI } from './_cobro.js';
+import { metodosActivos, sinContraEntrega } from '../src/lib/metodosPago.js';
 
 const ESTADOS_VALIDOS = ['Pago por verificar', 'Pagado', 'Entregado', 'Cancelado'];
 // 'Yape/Plin' queda solo para los pedidos antiguos: ahora se distinguen, porque
@@ -56,6 +57,18 @@ export default async function handler(req, res) {
     const priced = priceOrder(products, body.items);
     if (!priced) {
       return res.status(400).json({ error: 'El pedido contiene productos o tamaños inválidos.' });
+    }
+    // Contra entrega solo si está encendido Y todo lo del pedido lo acepta
+    // (Panel → Pagos). El navegador ya lo esconde; esto impide saltárselo.
+    if (metodo === 'Contra entrega') {
+      const enPedido = (Array.isArray(body.items) ? body.items : []).map((i) => products.find((p) => p.id === i?.productId));
+      const noAceptan = sinContraEntrega(enPedido);
+      if (!metodosActivos(catalog.storeConfig?.paymentMethods).contraEntrega || noAceptan.length) {
+        const nombres = noAceptan.map((p) => p?.name).filter(Boolean).join(', ');
+        return res.status(400).json({
+          error: `El pago contra entrega no está disponible${nombres ? ` para: ${nombres}` : ''}. Elige otra forma de pago.`,
+        });
+      }
     }
 
     // Código promocional (opcional): se revalida aquí, nunca se confía en el

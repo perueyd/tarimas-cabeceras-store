@@ -23,6 +23,23 @@ export function metodosActivos(pm = {}) {
   };
 }
 
+/*
+ * Contra entrega POR PRODUCTO (pedido del dueño, 18/12/2026): el dueño elige
+ * en Panel → Pagos qué productos se pueden pagar al recibir. Se ACTIVA uno
+ * por uno (`product.contraEntrega: true`): un mueble a medida que nadie
+ * recibe no se le vende a otro, así que nada lo acepta sin que el dueño lo
+ * marque. Un pedido solo puede ir contra entrega si TODO lo que lleva lo
+ * acepta; el servidor lo vuelve a comprobar (api/orders.js).
+ */
+export function aceptaContraEntrega(producto) {
+  return producto?.contraEntrega === true;
+}
+
+/** Los productos del pedido que NO se pueden pagar al recibir (vacío = sí se puede). */
+export function sinContraEntrega(productos = []) {
+  return productos.filter((p) => !aceptaContraEntrega(p));
+}
+
 /** Número, titular y QR de Yape o de Plin. Plin hereda los datos de Yape si no tiene los suyos. */
 export function billetera(cfg = {}, tipo) {
   if (tipo === 'plin') {

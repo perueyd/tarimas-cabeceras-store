@@ -14,7 +14,7 @@ import { NOMBRE_ASISTENTE, NOMBRE_TIENDA } from '../src/data/sitio.js';
 import { SITIO } from './_sitio.js';
 import { cobroDePlan, planesVisibles } from '../src/lib/servicios.js';
 import { plazosPorCategoria, reglaParaElAsistente, reglasDeEntrega, TIPO_STOCK } from '../src/lib/entrega.js';
-import { metodosActivos } from '../src/lib/metodosPago.js';
+import { aceptaContraEntrega, metodosActivos } from '../src/lib/metodosPago.js';
 import { correoCorporativo } from '../src/lib/contacto.js';
 import { getEffectivePrice } from '../src/lib/pricing.js';
 
@@ -47,9 +47,12 @@ function plazosYPagos(catalog) {
   const plazos = plazosPorCategoria(reglasDeEntrega(storeConfig), tipos, reglaParaElAsistente)
     .map((p) => `- ${p.nombre.toUpperCase()}: ${p.texto}`)
     .join('\n');
+  // Contra entrega va por producto (Panel → Pagos): CHAT-ED lo ofrece solo
+  // para los marcados, con su nombre, y no lo nombra si no hay ninguno.
+  const conContraEntrega = products.filter((p) => aceptaContraEntrega(p) && !p.oculto && !p.esServicio).map((p) => p.name);
   const pagos = Object.entries(metodosActivos(storeConfig.paymentMethods))
-    .filter(([clave, activo]) => activo && NOMBRES_DE_PAGO[clave])
-    .map(([clave]) => NOMBRES_DE_PAGO[clave])
+    .filter(([clave, activo]) => activo && NOMBRES_DE_PAGO[clave] && (clave !== 'contraEntrega' || conContraEntrega.length))
+    .map(([clave]) => (clave === 'contraEntrega' ? `${NOMBRES_DE_PAGO[clave]} SOLO en: ${conContraEntrega.join(', ')}` : NOMBRES_DE_PAGO[clave]))
     .join(', ');
   return `PLAZOS DE ENTREGA EN LIMA (regla oficial: si una pregunta frecuente dice otra cosa, vale ESTA):
 ${plazos}

@@ -14,7 +14,7 @@ import { useCatalog } from '../context/CatalogContext.jsx';
 import { trackBeginCheckout, trackPurchase } from '../lib/analytics.js';
 import { vencida } from '../lib/vencimiento.js';
 import { DOCUMENTOS_BOLETA, revisarComprobante } from '../lib/documento.js';
-import { billetera, metodosActivos } from '../lib/metodosPago.js';
+import { billetera, metodosActivos, sinContraEntrega } from '../lib/metodosPago.js';
 import { useMeta } from '../lib/meta.js';
 import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
 import { codigoDelLive } from '../lib/live.js';
@@ -148,6 +148,11 @@ export default function Checkout() {
   // apagada en el panel: el panel lo comparten la tienda real y la de prueba, y
   // encenderla allí la mostraría también a los clientes, sin llave para cobrar.
   const pm = { ...metodosActivos(storeConfig.paymentMethods), ...(CULQI_DE_PRUEBA && { culqi: true }) };
+  // Contra entrega solo si TODO lo del carrito lo acepta (Panel → Pagos).
+  const productosSinContraEntrega = pm.contraEntrega
+    ? sinContraEntrega(items.map((i) => getProductById(i.productId) || {}))
+    : [];
+  if (productosSinContraEntrega.length) pm.contraEntrega = false;
   const metodosDisponibles = [
     { key: 'culqi', title: 'Tarjeta', subtitle: 'También en cuotas o con Cuotéalo BCP · Confirmación automática (Culqi)' },
     { key: 'yape', title: 'Yape', subtitle: 'Escanea el QR o envía al número' },
@@ -165,7 +170,7 @@ export default function Checkout() {
       setMetodoPago(metodosDisponibles[0].key);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeConfig.paymentMethods]);
+  }, [storeConfig.paymentMethods, productosSinContraEntrega.length]);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Código de descuento (opcional) — se valida contra el servidor, nunca se
@@ -1213,6 +1218,13 @@ export default function Checkout() {
             <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
               Por ahora no hay un método de pago disponible en la web. Escríbenos por WhatsApp
               para completar tu compra.
+            </p>
+          )}
+          {/* Que el cliente sepa por qué no ve el contra entrega, si otro producto sí lo tiene. */}
+          {productosSinContraEntrega.length > 0 && productosSinContraEntrega.length < items.length && (
+            <p className="mt-2 text-xs text-neutral-500">
+              El pago contra entrega no está disponible para:{' '}
+              {productosSinContraEntrega.map((p) => p.name).filter(Boolean).join(', ')}.
             </p>
           )}
 
