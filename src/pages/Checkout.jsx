@@ -20,6 +20,7 @@ import { esLineaDeServicio, referidoActual } from '../lib/servicios.js';
 import { codigoDelLive } from '../lib/live.js';
 import { conRecarga } from '../lib/cargarPieza.js';
 import { esLlaveDePrueba } from '../lib/culqiPrueba.js';
+import { CON_LINK_DE_PAGO } from '../lib/mediosAceptados.js';
 import { METODO_LINK_DE_PAGO, mensajePedidoConLink } from '../lib/linkPago.js';
 import { mediosDeCulqi, MINIMO_CUOTEALO } from '../lib/mediosCulqi.js';
 import { fechaLegible, primerCampoQueFalta } from '../lib/camposCheckout.js';
@@ -1234,7 +1235,7 @@ export default function Checkout() {
               <ol className="mt-2 list-decimal space-y-1 pl-5">
                 <li>Registra tu pedido con el botón de abajo. Se abrirá WhatsApp con tu pedido escrito: envíanos ese mensaje.</li>
                 <li>Te mandamos el link de pago por {currencyFormatter.format(totalConDescuento)}.</li>
-                <li>Pagas con tu tarjeta desde el celular y confirmamos tu pedido.</li>
+                <li>Pagas desde el celular con {CON_LINK_DE_PAGO.slice(0, -1).join(', ')} o la billetera de tu banco, y confirmamos tu pedido.</li>
               </ol>
               <p className="mt-2 text-xs text-sky-800">Respondemos en nuestro horario de atención. Tu pedido queda guardado mientras tanto.</p>
             </div>

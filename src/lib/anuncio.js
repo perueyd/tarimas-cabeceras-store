@@ -11,6 +11,16 @@
 import { metodosActivos } from './metodosPago.js';
 
 export const MENSAJES_DE_FABRICA = [
+  '💳 Aceptamos Visa, Mastercard, Amex y Diners',
+  '📆 Paga en cuotas o con Cuotéalo BCP',
+  '📱 Apple Pay y Google Pay con tu link de pago',
+  '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
+];
+
+// Los de fábrica de antes (17/12/2026). El dueño los guardó sin cambiarlos,
+// así que una franja guardada IGUAL a esta lista se trata como «de fábrica» y
+// recibe los nuevos; una que él editó se respeta tal cual.
+const MENSAJES_ANTERIORES = [
   '💳 Aceptamos tarjetas de crédito y débito',
   '📆 Paga en cuotas o con Cuotéalo BCP',
   '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
@@ -20,14 +30,18 @@ export const MENSAJES_DE_FABRICA = [
 // líneas la tienda entera se mueve arriba y abajo cada vez que cambia.
 export const LARGO_MAXIMO = 50;
 
-const HABLA_DE_TARJETA = /tarjeta|cuota|cuot[ée]alo|culqi/i;
+const HABLA_DE_LINK = /link de pago/i;
+const HABLA_DE_TARJETA = /tarjeta|cuota|cuot[ée]alo|culqi|visa|mastercard|amex|american express|diners/i;
 
 /** Lo que la franja guardada en el panel tiene ahora (o la de fábrica). */
 export function anuncioGuardado(storeConfig = {}) {
   const a = storeConfig.landing?.anuncio;
   return {
     activo: a?.activo ?? true,
-    mensajes: Array.isArray(a?.mensajes) ? a.mensajes : MENSAJES_DE_FABRICA,
+    mensajes:
+      Array.isArray(a?.mensajes) && a.mensajes.join('\n') !== MENSAJES_ANTERIORES.join('\n')
+        ? a.mensajes
+        : MENSAJES_DE_FABRICA,
     whatsapp: a?.whatsapp ?? true,
   };
 }
@@ -39,17 +53,19 @@ export function anuncioGuardado(storeConfig = {}) {
 export function anuncioParaMostrar(storeConfig = {}) {
   const { activo, mensajes, whatsapp } = anuncioGuardado(storeConfig);
   if (!activo) return null;
-  const conTarjeta = metodosActivos(storeConfig.paymentMethods).culqi;
+  const { culqi: conTarjeta, linkPago: conLink } = metodosActivos(storeConfig.paymentMethods);
   const lista = mensajes
     .map((m) => String(m || '').trim().slice(0, LARGO_MAXIMO))
     .filter(Boolean)
-    .filter((m) => conTarjeta || !HABLA_DE_TARJETA.test(m));
+    .filter((m) => conTarjeta || HABLA_DE_LINK.test(m) || !HABLA_DE_TARJETA.test(m))
+    // El link de pago también se puede apagar (Panel → Pagos): entonces la
+    // franja deja de ofrecerlo.
+    .filter((m) => conLink || !HABLA_DE_LINK.test(m));
   if (!lista.length) return null;
   const numero = String(storeConfig.contacto?.whatsapp || storeConfig.whatsapp || '').replace(/\D/g, '');
   return { mensajes: lista, destinos: lista.map((m) => destinoDe(m, whatsapp ? numero : '')) };
 }
 
-const HABLA_DE_LINK = /link de pago/i;
 
 /**
  * Adónde lleva cada mensaje al tocarlo (pedido del dueño, 17/12/2026: que
