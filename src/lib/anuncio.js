@@ -10,21 +10,31 @@
 
 import { metodosActivos } from './metodosPago.js';
 
+// La tarjeta se cobra con link de pago (18/12/2026): los mensajes que la
+// nombran dicen «link de pago», y así llevan a WhatsApp.
 export const MENSAJES_DE_FABRICA = [
-  '💳 Aceptamos Visa, Mastercard, Amex y Diners',
-  '📆 Paga en cuotas o con Cuotéalo BCP',
+  '💳 Visa, Mastercard, Amex y Diners: link de pago',
+  '📆 Compra en cuotas con Cuotéalo BCP',
   '📱 Apple Pay y Google Pay con tu link de pago',
   '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
 ];
 
-// Los de fábrica de antes (17/12/2026). El dueño los guardó sin cambiarlos,
-// así que una franja guardada IGUAL a esta lista se trata como «de fábrica» y
+// Los de fábrica de antes. El dueño los guardó sin cambiarlos, así que una
+// franja guardada IGUAL a una de estas listas se trata como «de fábrica» y
 // recibe los nuevos; una que él editó se respeta tal cual.
 const MENSAJES_ANTERIORES = [
-  '💳 Aceptamos tarjetas de crédito y débito',
-  '📆 Paga en cuotas o con Cuotéalo BCP',
-  '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
-];
+  [
+    '💳 Aceptamos tarjetas de crédito y débito',
+    '📆 Paga en cuotas o con Cuotéalo BCP',
+    '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
+  ],
+  [
+    '💳 Aceptamos Visa, Mastercard, Amex y Diners',
+    '📆 Paga en cuotas o con Cuotéalo BCP',
+    '📱 Apple Pay y Google Pay con tu link de pago',
+    '🔗 ¿Prefieres link de pago? Pídelo por WhatsApp',
+  ],
+].map((l) => l.join('\n'));
 
 // Un mensaje más largo no cabe en una línea del celular, y si salta a dos
 // líneas la tienda entera se mueve arriba y abajo cada vez que cambia.
@@ -39,7 +49,7 @@ export function anuncioGuardado(storeConfig = {}) {
   return {
     activo: a?.activo ?? true,
     mensajes:
-      Array.isArray(a?.mensajes) && a.mensajes.join('\n') !== MENSAJES_ANTERIORES.join('\n')
+      Array.isArray(a?.mensajes) && !MENSAJES_ANTERIORES.includes(a.mensajes.join('\n'))
         ? a.mensajes
         : MENSAJES_DE_FABRICA,
     whatsapp: a?.whatsapp ?? true,

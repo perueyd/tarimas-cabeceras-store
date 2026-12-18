@@ -178,7 +178,7 @@ export default function PagosTab({ catalog, api, flash, adminKey }) {
         <h3 className="mb-4 text-lg font-semibold">Métodos de pago habilitados</h3>
         <div className="space-y-2">
           {[
-            ['culqi', 'Culqi en la web (tarjeta y Cuotéalo) — se confirma solo'],
+            ['culqi', 'Culqi en la web: Cuotéalo BCP (desde S/ 100) — se confirma solo'],
             ['yape', 'Yape directo (QR o número) — lo confirmas tú'],
             ['plin', 'Plin directo (QR o número) — lo confirmas tú'],
             ['transferencia', 'Transferencia bancaria — la confirmas tú'],

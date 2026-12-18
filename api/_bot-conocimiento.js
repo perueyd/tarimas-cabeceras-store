@@ -23,12 +23,13 @@ const PREGUNTA_DE_PLAZO = /demora|tarda|cu[aá]nto tiempo|cu[aá]ndo (llega|entr
 
 // Cómo se llama cada forma de pago para el cliente.
 const NOMBRES_DE_PAGO = {
-  culqi: 'tarjeta de crédito o débito (Culqi)',
+  // En la web Culqi solo cobra Cuotéalo (18/12/2026); la tarjeta va por link de pago.
+  culqi: 'Cuotéalo BCP en la web (cuotas con el BCP, desde S/ 100)',
   yape: 'Yape',
   plin: 'Plin',
   transferencia: 'transferencia bancaria',
   contraEntrega: 'pago contra entrega (en efectivo, al recibir)',
-  linkPago: 'link de pago por WhatsApp',
+  linkPago: 'link de pago por WhatsApp (Visa, Mastercard, Amex, Diners, Apple Pay, Google Pay, Yape, Plin)',
 };
 
 // Plazos y formas de pago salen de la MISMA configuración que usa el pago, no

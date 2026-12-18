@@ -60,7 +60,7 @@ test('cada mensaje de la franja lleva a su propio sitio', () => {
 test('la línea de cuotas de la ficha no promete lo que el pago no tiene', () => {
   assert.equal(textoDeCuotas(false, 500), '');
   assert.equal(textoDeCuotas(true, 0), '');
-  assert.doesNotMatch(textoDeCuotas(true, 99), /Cuotéalo/);
+  assert.equal(textoDeCuotas(true, 99), '', 'por debajo del mínimo de Cuotéalo no hay cuotas en la web');
   assert.match(textoDeCuotas(true, 100), /Cuotéalo BCP/);
 });
 
@@ -70,13 +70,14 @@ test('la línea de cuotas de la ficha no promete lo que el pago no tiene', () =>
 test('logos de pago: cada grupo solo si esa forma de pago está encendida', async () => {
   const { mediosAceptados } = await import('../src/lib/mediosAceptados.js');
   const todo = mediosAceptados({ paymentMethods: { culqi: true, yape: true, plin: false, linkPago: true } }, []);
-  assert.deepEqual(todo.map((g) => g.titulo), ['Tarjeta en la web', 'Directo a nuestra cuenta', 'Con link de pago por WhatsApp']);
-  assert.ok(!todo[0].marcas.includes('Apple Pay'), 'Apple Pay no se cobra en la web');
-  assert.ok(todo[2].marcas.includes('Apple Pay'));
+  assert.deepEqual(todo.map((g) => g.titulo), ['En la web (desde S/ 100)', 'Directo a nuestra cuenta', 'Con link de pago por WhatsApp']);
+  // En la web Culqi solo cobra Cuotéalo (18/12/2026): ni tarjeta ni Apple Pay.
+  assert.deepEqual(todo[0].marcas, ['Cuotéalo BCP']);
+  assert.ok(todo[2].marcas.includes('Visa') && todo[2].marcas.includes('Apple Pay'));
   assert.ok(!todo[1].marcas.includes('Plin'), 'Plin apagado no se enseña');
   assert.ok(!todo[1].marcas.includes('Contra entrega'), 'sin productos marcados no se ofrece contra entrega');
-  const sinTarjeta = mediosAceptados({ paymentMethods: { culqi: false, linkPago: false } }, []);
-  assert.ok(!sinTarjeta.some((g) => g.marcas.includes('Visa')));
+  const sinLink = mediosAceptados({ paymentMethods: { culqi: false, linkPago: false } }, []);
+  assert.ok(!sinLink.some((g) => g.marcas.includes('Visa')), 'sin link de pago no hay tarjeta');
 });
 
 test('franja: la guardada igual a la de fábrica anterior recibe los mensajes nuevos', () => {
@@ -87,10 +88,10 @@ test('franja: la guardada igual a la de fábrica anterior recibe los mensajes nu
   for (const m of MENSAJES_DE_FABRICA) assert.ok(m.length <= LARGO_MAXIMO, m);
 });
 
-test('franja: sin tarjeta no nombra Visa; sin link de pago no lo ofrece', () => {
-  const sinTarjeta = anuncioParaMostrar({ paymentMethods: { culqi: false } }).mensajes;
-  for (const m of sinTarjeta) assert.doesNotMatch(m, /visa|mastercard|cuota/i, m);
-  assert.ok(sinTarjeta.some((m) => /Apple Pay/.test(m)), 'Apple Pay va por el link de pago, no por la web');
+test('franja: sin Culqi no ofrece cuotas; sin link de pago no ofrece tarjeta', () => {
+  const sinCulqi = anuncioParaMostrar({ paymentMethods: { culqi: false } }).mensajes;
+  for (const m of sinCulqi) assert.doesNotMatch(m, /cuota/i, m);
+  assert.ok(sinCulqi.some((m) => /Visa/.test(m)), 'la tarjeta va por el link de pago, no por la web');
   const sinLink = anuncioParaMostrar({ paymentMethods: { linkPago: false } }).mensajes;
-  for (const m of sinLink) assert.doesNotMatch(m, /link de pago/i, m);
+  for (const m of sinLink) assert.doesNotMatch(m, /link de pago|visa|apple pay/i, m);
 });

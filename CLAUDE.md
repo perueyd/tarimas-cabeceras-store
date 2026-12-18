@@ -289,12 +289,14 @@ o internet» y «Agentes y bodegas» están apagados en `mediosDeCulqi`. El cód
 que entiende los CIP se conserva para pedidos antiguos y para cuando Cuotéalo
 manda al cliente a PagoEfectivo.
 
-**Por Culqi solo van tarjeta y Cuotéalo** (decisión del dueño, 15/12/2026):
-Yape y billeteras con QR se apagaron en `mediosDeCulqi` para no pagar la
-comisión; el Yape se cobra directo al número del negocio (método «Yape» de
-Panel → Pagos). La orden solo se crea desde S/ 100, el mínimo de Cuotéalo
-(`MINIMO_CUOTEALO`). Las cuotas con tarjeta de crédito viajan al
-cargo como `installments`.
+**En la web, por Culqi solo va Cuotéalo** (decisión del dueño, 18/12/2026;
+antes, 15/12/2026, también la tarjeta): la TARJETA se cobra con el link de
+pago de su Culqi Full (ver abajo), Yape y billeteras directo al número del
+negocio. `mediosDeCulqi` deja `tarjeta: false`; el método «Cuotéalo BCP» del
+pago solo aparece desde S/ 100 (`hayCuotealo`, `MINIMO_CUOTEALO`) y, si no se
+puede crear la orden, avisa en vez de abrir una ventana vacía.
+`api/create-charge.js` sigue ahí para los pedidos con tarjeta antiguos y por
+si el dueño vuelve a encenderla.
 
 ## Link de pago por WhatsApp: `src/lib/linkPago.js`
 
@@ -561,11 +563,11 @@ y Cuotéalo solo desde S/ 100. Nunca se dice cuánto sale cada cuota.
 
 Pedido del dueño, 18/12/2026 (hoja de su Culqi Full). El pie de página
 (`MediosDePago.jsx`) enseña los medios por grupos, cada uno solo si está
-encendido en Panel → Pagos: tarjeta en la web (Visa, Mastercard, Amex,
-Diners), directo (Yape, Plin, transferencia, contra entrega si hay productos
-marcados) y con link de pago (además Apple Pay, Google Pay y billeteras).
-**Apple Pay y Google Pay no se cobran en la web**, solo por link de pago: no
-los pongas en el grupo de la web. Son etiquetas de texto, sin imágenes.
+encendido en Panel → Pagos: en la web solo Cuotéalo BCP, directo (Yape, Plin,
+transferencia, contra entrega si hay productos marcados) y con link de pago
+(Visa, Mastercard, Amex, Diners, Apple Pay, Google Pay, Yape, Plin y
+billeteras). **Ni la tarjeta ni Apple/Google Pay se cobran en la web**
+(18/12/2026), solo por link de pago: no los pongas en el grupo de la web. Son etiquetas de texto, sin imágenes.
 La franja de fábrica los nombra; una franja guardada igual a la de fábrica
 anterior recibe los mensajes nuevos (`MENSAJES_ANTERIORES`), y los de link
 de pago se ocultan si se apaga `linkPago` (`pruebas/anuncio.test.js`).

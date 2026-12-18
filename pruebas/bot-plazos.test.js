@@ -50,7 +50,7 @@ test('CHAT-ED dice el plazo de cada tipo de producto y solo las formas de pago a
   assert.match(plazos, /preguntan por el TIEMPO de entrega, no por el precio/);
   assert.doesNotMatch(plazos, /Salas/, 'un tipo sin productos a la venta no se menciona');
 
-  const pagos = texto.slice(texto.indexOf('FORMAS DE PAGO'), texto.indexOf('FORMAS DE PAGO') + 200);
+  const pagos = texto.slice(texto.indexOf('FORMAS DE PAGO'), texto.indexOf('FORMAS DE PAGO') + 400);
   assert.doesNotMatch(pagos, /tarjeta/i, 'con la tarjeta apagada, CHAT-ED no puede ofrecerla');
   assert.match(pagos, /Yape, Plin/);
   assert.match(pagos, /contra entrega/);

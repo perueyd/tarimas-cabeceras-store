@@ -13,6 +13,7 @@ const COLOR = {
   'Google Pay': 'text-[#5f6368]',
   Yape: 'text-[#742284]',
   Plin: 'text-[#00b2a9]',
+  'Cuotéalo BCP': 'text-[#ff7800]',
 };
 
 export default function MediosDePago({ className = '' }) {
