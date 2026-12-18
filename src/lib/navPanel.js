@@ -117,7 +117,7 @@ export const SECCIONES = [
       { id: 'chatbot', label: 'Entrenar asistente', claves: 'chat bot' },
       { id: 'respaldos', label: 'Copias de seguridad' },
       { id: 'legal', label: 'Legal', claves: 'terminos privacidad politica' },
-      { id: 'integraciones', label: 'Integraciones' },
+      { id: 'integraciones', label: 'Integraciones', claves: 'google shopping merchant anuncios catalogo feed' },
       { id: 'security', label: 'Seguridad' },
       { id: 'errores', label: 'Errores', aviso: 'errores', urgente: true },
     ],
