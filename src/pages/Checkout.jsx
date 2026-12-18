@@ -22,7 +22,7 @@ import { conRecarga } from '../lib/cargarPieza.js';
 import { esLlaveDePrueba } from '../lib/culqiPrueba.js';
 import { CON_LINK_DE_PAGO } from '../lib/mediosAceptados.js';
 import { METODO_LINK_DE_PAGO, mensajePedidoConLink } from '../lib/linkPago.js';
-import { mediosDeCulqi, MINIMO_CUOTEALO } from '../lib/mediosCulqi.js';
+import { hayCuotealo, mediosDeCulqi, MINIMO_CUOTEALO } from '../lib/mediosCulqi.js';
 import { fechaLegible, primerCampoQueFalta } from '../lib/camposCheckout.js';
 import { borrarParaCambiar, guardarParaCambiar, leerParaCambiar } from '../lib/cambiarPago.js';
 import { reportarError } from '../lib/reportarError.js';
@@ -149,17 +149,19 @@ export default function Checkout() {
   // apagada en el panel: el panel lo comparten la tienda real y la de prueba, y
   // encenderla allí la mostraría también a los clientes, sin llave para cobrar.
   const pm = { ...metodosActivos(storeConfig.paymentMethods), ...(CULQI_DE_PRUEBA && { culqi: true }) };
+  // En la web Culqi solo cobra Cuotéalo, que pide un mínimo: por debajo no se ofrece.
+  if (!hayCuotealo(pm.culqi, totalAmount)) pm.culqi = false;
   // Contra entrega solo si TODO lo del carrito lo acepta (Panel → Pagos).
   const productosSinContraEntrega = pm.contraEntrega
     ? sinContraEntrega(items.map((i) => getProductById(i.productId) || {}))
     : [];
   if (productosSinContraEntrega.length) pm.contraEntrega = false;
   const metodosDisponibles = [
-    { key: 'culqi', title: 'Tarjeta', subtitle: 'También en cuotas o con Cuotéalo BCP · Confirmación automática (Culqi)' },
+    { key: 'culqi', title: 'Cuotéalo BCP', subtitle: 'Compra ahora y paga en cuotas con el BCP · Se confirma solo' },
     { key: 'yape', title: 'Yape', subtitle: 'Escanea el QR o envía al número' },
     { key: 'plin', title: 'Plin', subtitle: 'Escanea el QR o envía al número' },
     { key: 'transferencia', title: 'Transferencia', subtitle: 'Cuenta bancaria' },
-    { key: 'linkPago', title: 'Link de pago', subtitle: 'Te lo enviamos por WhatsApp y pagas con tarjeta desde tu celular' },
+    { key: 'linkPago', title: 'Link de pago', subtitle: 'Por WhatsApp: tarjeta, Apple Pay, Google Pay, Yape o Plin' },
     { key: 'contraEntrega', title: 'Pago contra entrega', subtitle: 'Pagas al recibir tu pedido' },
   ].filter((m) => pm[m.key]);
   // Cómo se registra cada método en el pedido (y luego en la boleta).
@@ -171,7 +173,7 @@ export default function Checkout() {
       setMetodoPago(metodosDisponibles[0].key);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeConfig.paymentMethods, productosSinContraEntrega.length]);
+  }, [storeConfig.paymentMethods, productosSinContraEntrega.length, pm.culqi]);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Código de descuento (opcional) — se valida contra el servidor, nunca se
@@ -603,12 +605,20 @@ export default function Checkout() {
 
     culqiRef.current?.close?.();
     // Cuotéalo necesita una ORDEN creada antes de abrir la ventana
-    // (docs.culqi.com → Órdenes de pago). Si no se puede crear, se abre igual
-    // con tarjeta: nunca se pierde la venta. Por debajo del mínimo de
-    // Cuotéalo ni se intenta: sería una orden que nadie puede usar.
+    // (docs.culqi.com → Órdenes de pago). Sin orden no hay nada que ofrecer
+    // (la tarjeta ya no va por aquí, 18/12/2026): se avisa y el cliente elige
+    // otra forma de pago. Por debajo del mínimo ni se intenta.
+    if (totalConDescuento < MINIMO_CUOTEALO) {
+      setErrorMsg(`Cuotéalo BCP pide un mínimo de S/ ${MINIMO_CUOTEALO}. Elige otra forma de pago.`);
+      return;
+    }
     setStatus('preparando');
-    const orderId = totalConDescuento >= MINIMO_CUOTEALO ? await crearOrdenDeCulqi() : null;
+    const orderId = await crearOrdenDeCulqi();
     setStatus('idle');
+    if (!orderId) {
+      setErrorMsg('No pudimos preparar Cuotéalo BCP en este momento. Inténtalo otra vez o elige otra forma de pago.');
+      return;
+    }
     const medios = mediosDeCulqi(totalConDescuento, Boolean(orderId));
     const culqi = new window.CulqiCheckout(CULQI_PUBLIC_KEY, {
       settings: {
@@ -623,9 +633,7 @@ export default function Checkout() {
       options: {
         lang: 'es',
         modal: true,
-        // Tarjeta y Cuotéalo (ver mediosDeCulqi, decisión del 15/12/2026). Las
-        // cuotas con tarjeta de crédito las elige el cliente en la ventana.
-        installments: true,
+        // Solo Cuotéalo (ver mediosDeCulqi, decisión del 18/12/2026).
         paymentMethods: medios,
         paymentMethodsSort: Object.keys(medios),
       },
@@ -1351,7 +1359,7 @@ export default function Checkout() {
             <>
               {CULQI_DE_PRUEBA && (
                 <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-                  🧪 Versión de PRUEBA: usa una tarjeta de prueba de Culqi. No se cobra nada de verdad.
+                  🧪 Versión de PRUEBA de Culqi: no se cobra nada de verdad.
                 </p>
               )}
               <button
@@ -1361,10 +1369,10 @@ export default function Checkout() {
               >
                 {status === 'paying'
                   ? 'Procesando pago...'
-                  : 'Pagar con tarjeta'}
+                  : 'Continuar con Cuotéalo BCP'}
               </button>
               <p className="mt-3 text-center text-xs text-neutral-400">
-                Pago seguro procesado por Culqi. No almacenamos los datos de tu tarjeta.
+                Pago seguro procesado por Culqi. El BCP te dice al instante si te aprueba las cuotas.
               </p>
             </>
           ) : metodosDisponibles.length > 0 ? (
