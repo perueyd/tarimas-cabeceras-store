@@ -308,6 +308,16 @@ app. Dos caminos, ninguno cobra en la web:
   precio del SERVIDOR; el dueño crea el link por ese monto y lo marca pagado.
   `'Link de pago'` está en `METODOS_MANUALES` de `api/orders.js` (hay prueba).
 
+## Contra entrega por producto: `aceptaContraEntrega` (`src/lib/metodosPago.js`)
+
+Pedido del dueño, 18/12/2026. Además del interruptor general de Panel → Pagos,
+cada producto se ACTIVA uno por uno (`product.contraEntrega: true`, lista con
+casillas debajo del adelanto). Sin marcar no lo acepta: un mueble a medida que
+nadie recibe no se vende a otro. Un pedido va contra entrega solo si TODO lo
+del carrito lo acepta: el pago esconde la opción y dice qué producto no la
+tiene, `api/orders.js` lo rechaza igual, y CHAT-ED lo ofrece solo para los
+marcados (`pruebas/metodos-pago.test.js`, `pruebas/bot-plazos.test.js`).
+
 ## Cupones: reservar y devolver
 
 El uso de un cupón se reserva ANTES de cobrar (`reservaDeCupon()` en

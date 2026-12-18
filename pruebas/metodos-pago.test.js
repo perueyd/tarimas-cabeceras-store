@@ -41,3 +41,24 @@ test('con la tarjeta apagada se encuentran los textos que todavía la prometen',
   assert.match(textosQueMencionanTarjeta(cfg).at(-1).texto, /^Aceptamos tarjeta/, 'de las condiciones se enseña solo la frase');
   assert.deepEqual(textosQueMencionanTarjeta({ faq: [{ q: 'x', a: 'Yape y Plin' }] }), []);
 });
+
+// Contra entrega POR PRODUCTO (pedido del dueño, 18/12/2026). El fallo que
+// evita: cobrar al recibir un mueble a medida que el dueño no marcó, porque
+// si nadie lo recibe esa pieza no se le vende a otro. Se activa uno por uno.
+test('contra entrega: solo los productos que el dueño marcó', async () => {
+  const { aceptaContraEntrega, sinContraEntrega } = await import('../src/lib/metodosPago.js');
+  assert.equal(aceptaContraEntrega({ id: 'a' }), false, 'sin marcar no lo acepta');
+  assert.equal(aceptaContraEntrega({ id: 'a', contraEntrega: true }), true);
+  assert.equal(aceptaContraEntrega(undefined), false, 'un producto que ya no existe tampoco');
+  const si = { id: 'si', contraEntrega: true };
+  const no = { id: 'no' };
+  assert.deepEqual(sinContraEntrega([si, si]), []);
+  assert.deepEqual(sinContraEntrega([si, no]), [no], 'basta uno sin marcar para que el pedido no pueda ir contra entrega');
+});
+
+// El servidor lo vuelve a comprobar: el navegador puede saltarse lo que esconde.
+test('contra entrega: el servidor rechaza un pedido con productos no marcados', async () => {
+  const fs = await import('node:fs');
+  const codigo = fs.readFileSync(new URL('../api/orders.js', import.meta.url), 'utf8');
+  assert.match(codigo, /metodo === 'Contra entrega'[\s\S]{0,400}sinContraEntrega\(/);
+});

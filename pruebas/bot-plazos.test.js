@@ -24,7 +24,7 @@ const { construirConocimiento } = await import('../api/_bot-conocimiento.js');
 const producto = (id, category) => ({ id, category, name: id, sizePricing: { s: 100 } });
 
 test('CHAT-ED dice el plazo de cada tipo de producto y solo las formas de pago activas', async () => {
-  db.set('catalog:products', JSON.stringify([producto('viena', 'cabeceras'), producto('clasica', 'tarimas'), producto('ortopedico', 'colchones')]));
+  db.set('catalog:products', JSON.stringify([producto('viena', 'cabeceras'), { ...producto('clasica', 'tarimas'), contraEntrega: true }, producto('ortopedico', 'colchones')]));
   db.set('catalog:categories', JSON.stringify([
     { id: 'tarimas', label: 'Tarimas' },
     { id: 'cabeceras', label: 'Cabeceras' },
@@ -54,6 +54,9 @@ test('CHAT-ED dice el plazo de cada tipo de producto y solo las formas de pago a
   assert.doesNotMatch(pagos, /tarjeta/i, 'con la tarjeta apagada, CHAT-ED no puede ofrecerla');
   assert.match(pagos, /Yape, Plin/);
   assert.match(pagos, /contra entrega/);
+  // Contra entrega va por producto (18/12/2026): CHAT-ED dice en cuáles vale,
+  // para no prometérselo a un mueble que el dueño no marcó.
+  assert.match(pagos, /contra entrega \(en efectivo, al recibir\) SOLO en: clasica,/);
 
   // Las preguntas frecuentes viejas no pueden contradecir lo oficial: en la
   // prueba real, CHAT-ED le dio a una tarima «desde las 5 p. m.» por esto.
