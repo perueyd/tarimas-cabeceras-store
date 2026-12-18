@@ -1,4 +1,48 @@
 import { useEffect, useState } from 'react';
+import { SITIO_URL } from '../data/sitio.js';
+
+// Las direcciones del catálogo para Google Shopping, Instagram/Facebook y
+// TikTok (api/_rutas/feed.js). Las plataformas las releen solas cada día, así
+// que el anuncio siempre lleva el precio de la tienda (pedido del dueño,
+// 18/12/2026: salir en Google Shopping).
+function CatalogoParaAnuncios() {
+  const [copiado, setCopiado] = useState('');
+  const filas = [
+    ['Google Shopping (Merchant Center)', `${SITIO_URL}/api/feed`],
+    ['Instagram, Facebook y TikTok', `${SITIO_URL}/api/feed?formato=csv`],
+  ];
+  function copiar(url) {
+    navigator.clipboard?.writeText(url).then(() => setCopiado(url)).catch(() => {});
+  }
+  return (
+    <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+      <h3 className="text-lg font-semibold">🛍️ Tus productos en Google Shopping (gratis)</h3>
+      <p className="mt-1 text-sm text-neutral-700">
+        Tu tienda ya prepara la lista de productos con fotos, medidas y precios (también las ofertas). Google la
+        vuelve a leer cada día: si cambias un precio aquí, cambia allá solo.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {filas.map(([nombre, url]) => (
+          <li key={url} className="rounded-lg bg-white p-3">
+            <p className="text-xs font-medium text-neutral-500">{nombre}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate text-sm">{url}</code>
+              <button type="button" onClick={() => copiar(url)} className="shrink-0 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs">
+                {copiado === url ? '✓ Copiado' : 'Copiar'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-neutral-700">
+        <li>Entra a <strong>merchants.google.com</strong> con tu cuenta de Google y crea tu cuenta (Perú, soles).</li>
+        <li>Verifica tu web: como ya la verificaste en Search Console con la misma cuenta, suele ser un clic.</li>
+        <li>Busca <strong>«Fuentes de datos»</strong> → agregar productos desde un archivo → «Agregar una URL» y pega la primera dirección. Elige que se lea cada día. (Google cambia los nombres de los menús a menudo: si no lo ves, busca «fuentes de datos» en su buscador.)</li>
+        <li>Pon tus envíos y devoluciones (Lima) en Configuración. Google tarda de 3 a 7 días en revisar.</li>
+      </ol>
+    </section>
+  );
+}
 
 export default function IntegrationsTab({ catalog, api, flash, adminKey }) {
   const cfg = catalog.storeConfig || {};
@@ -43,6 +87,8 @@ export default function IntegrationsTab({ catalog, api, flash, adminKey }) {
       <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
         Conecta tu tienda con Instagram, TikTok, Google Ads, Email y Slack.
       </div>
+
+      <CatalogoParaAnuncios />
 
       <section>
         <h3 className="mb-4 text-lg font-semibold">📱 Instagram Shop</h3>

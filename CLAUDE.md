@@ -318,6 +318,16 @@ del carrito lo acepta: el pago esconde la opción y dice qué producto no la
 tiene, `api/orders.js` lo rechaza igual, y CHAT-ED lo ofrece solo para los
 marcados (`pruebas/metodos-pago.test.js`, `pruebas/bot-plazos.test.js`).
 
+## Google Shopping, Meta y TikTok: `api/_rutas/feed.js`
+
+`/api/feed` (XML para Google Merchant Center) y `/api/feed?formato=csv` (Meta,
+TikTok). Las direcciones y los pasos están en Panel → Ajustes → Integraciones
+(pedido del dueño, 18/12/2026). Una fila por producto y medida, agrupadas por
+modelo (`item_group_id` + `size`); con oferta, `price` es el normal y
+`sale_price` el rebajado, el MISMO par que la ficha (`getEffectivePrice`). La
+marca es la especificación «Marca» de la ficha (lo revendido) o el nombre de
+la tienda. Nada dice «fabricado en Lima» (`pruebas/feed.test.js`).
+
 ## Cupones: reservar y devolver
 
 El uso de un cupón se reserva ANTES de cobrar (`reservaDeCupon()` en

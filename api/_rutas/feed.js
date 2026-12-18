@@ -34,13 +34,14 @@ function escaparXML(texto) {
 // Una fila por producto Y tamaño. Las plataformas tratan cada medida como un
 // artículo distinto porque tiene su propio precio: anunciar "desde S/ 220" y
 // luego cobrar S/ 410 por la King hace que te rechacen el anuncio.
-function filas(catalog) {
-  const { products = [], sizes = [] } = catalog;
+export function filas(catalog) {
+  const { products = [], sizes = [], categories = [] } = catalog;
   const nombreMedida = new Map(sizes.map((s) => [s.id, s.label || s.id]));
+  // Google enseña el tipo tal cual: «Cabeceras», no el código «cabeceras».
+  const nombreCategoria = new Map(categories.map((c) => [c.id, c.label || c.name || c.id]));
   // La marca que ve el comprador en el anuncio es el nombre COMERCIAL, no la
   // razón social: nadie busca "S.A.C." ni la reconoce. La razón social es un
   // dato legal y va en el pie de la tienda, no en la ficha de un anuncio.
-  const marca = NOMBRE_TIENDA;
   const lista = [];
 
   for (const p of products) {
@@ -53,13 +54,18 @@ function filas(catalog) {
       if (!precio?.final || precio.final <= 0) continue;
 
       const medida = nombreMedida.get(sizeId) || sizeId;
+      const conOferta = precio.final < precio.original;
       lista.push({
         id: `${p.id}-${sizeId}`,
+        // Las medidas de un mismo modelo van juntas: Google las enseña como
+        // una sola ficha con «Tamaño» para elegir (item_group_id + size).
+        grupo: p.id,
+        medida,
         titulo: `${p.name} — ${medida}`,
         // La descripción no puede ir vacía: sin ella el artículo se rechaza.
-        descripcion:
-          p.shortDescription ||
-          `${p.name} en medida ${medida}. Mueble a medida fabricado en Lima, Perú.`,
+        // Sin «fabricado en Lima»: no todo lo es (las chapas vienen de un
+        // proveedor, 18/12/2026) y el anuncio tiene que decir la verdad.
+        descripcion: p.shortDescription || `${p.name}, medida ${medida}. ${NOMBRE_TIENDA}, Lima, Perú.`,
         enlace: `${SITIO}/producto/${p.id}?tamano=${encodeURIComponent(sizeId)}`,
         foto: foto.startsWith('http') ? foto : SITIO + foto,
         fotosExtra: (p.gallery || [])
@@ -67,11 +73,16 @@ function filas(catalog) {
           .filter(Boolean)
           .slice(0, 10)
           .map((u) => (u.startsWith('http') ? u : SITIO + u)),
-        precio: precio.final,
+        // Con oferta, Google tacha el precio normal y muestra el rebajado: el
+        // mismo par que enseña la ficha (getEffectivePrice), nunca otro.
+        precio: conOferta ? precio.original : precio.final,
+        precioOferta: conOferta ? precio.final : null,
         // Se fabrica a pedido, así que siempre hay: no es un stock que se agote.
         disponibilidad: 'in stock',
-        marca,
-        categoria: p.category || '',
+        // La marca de lo que se revende es la del fabricante (especificación
+        // «Marca» de la ficha); lo propio sale con el nombre de la tienda.
+        marca: marcaDe(p),
+        categoria: nombreCategoria.get(p.category) || p.category || '',
         // Sin código de barras ni de fabricante, hay que declararlo o el
         // artículo se rechaza por "faltan identificadores".
         tieneIdentificador: 'no',
@@ -80,6 +91,12 @@ function filas(catalog) {
     }
   }
   return lista;
+}
+
+function marcaDe(p) {
+  const specs = p.specs && typeof p.specs === 'object' ? p.specs : {};
+  const clave = Object.keys(specs).find((k) => k.trim().toLowerCase() === 'marca');
+  return String((clave && specs[clave]) || '').trim() || NOMBRE_TIENDA;
 }
 
 function comoXML(lista) {
@@ -91,9 +108,10 @@ function comoXML(lista) {
       <g:description>${escaparXML(f.descripcion.slice(0, 5000))}</g:description>
       <g:link>${escaparXML(f.enlace)}</g:link>
       <g:image_link>${escaparXML(f.foto)}</g:image_link>
-${f.fotosExtra.map((u) => `      <g:additional_image_link>${escaparXML(u)}</g:additional_image_link>`).join('\n')}
-      <g:availability>${f.disponibilidad}</g:availability>
+${f.fotosExtra.map((u) => `      <g:additional_image_link>${escaparXML(u)}</g:additional_image_link>\n`).join('')}      <g:availability>${f.disponibilidad}</g:availability>
       <g:price>${f.precio.toFixed(2)} ${MONEDA}</g:price>
+${f.precioOferta ? `      <g:sale_price>${f.precioOferta.toFixed(2)} ${MONEDA}</g:sale_price>\n` : ''}      <g:item_group_id>${escaparXML(f.grupo)}</g:item_group_id>
+      <g:size>${escaparXML(f.medida)}</g:size>
       <g:brand>${escaparXML(f.marca)}</g:brand>
       <g:condition>${f.condicion}</g:condition>
       <g:identifier_exists>${f.tieneIdentificador}</g:identifier_exists>
@@ -107,7 +125,7 @@ ${f.fotosExtra.map((u) => `      <g:additional_image_link>${escaparXML(u)}</g:ad
   <channel>
     <title>${NOMBRE_TIENDA} — Catálogo</title>
     <link>${SITIO}</link>
-    <description>Tarimas, cabeceras y muebles a medida en Perú.</description>
+    <description>Muebles a medida y accesorios en Lima, Perú.</description>
 ${items}
   </channel>
 </rss>`;
@@ -118,14 +136,16 @@ function comoCSV(lista) {
   // TikTok acepta el mismo formato.
   const columnas = [
     'id', 'title', 'description', 'availability', 'condition',
-    'price', 'link', 'image_link', 'brand', 'product_type',
+    'price', 'sale_price', 'link', 'image_link', 'brand', 'product_type',
+    'item_group_id', 'size',
   ];
   const celda = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   const filasCSV = lista.map((f) =>
     [
       f.id, f.titulo, f.descripcion, f.disponibilidad, f.condicion,
-      `${f.precio.toFixed(2)} ${MONEDA}`, f.enlace, f.foto, f.marca, f.categoria,
+      `${f.precio.toFixed(2)} ${MONEDA}`, f.precioOferta ? `${f.precioOferta.toFixed(2)} ${MONEDA}` : '',
+      f.enlace, f.foto, f.marca, f.categoria, f.grupo, f.medida,
     ].map(celda).join(',')
   );
 
@@ -144,7 +164,7 @@ export default async function handler(req, res) {
 
     if (String(req.query.formato || '').toLowerCase() === 'csv') {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', 'inline; filename="catalogo-eyd.csv"');
+      res.setHeader('Content-Disposition', 'inline; filename="catalogo-agamenon.csv"');
       return res.status(200).end(comoCSV(lista));
     }
 
