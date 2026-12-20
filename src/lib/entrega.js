@@ -4,12 +4,12 @@ import { enLima } from './lima.js';
 //
 // Vive en su propio archivo y no dentro del checkout porque es una promesa al
 // cliente, no un detalle de una pantalla: la fecha que se le ofrece al pagar,
-// lo que dice la ficha del producto y lo que contesta CHAT-ED tienen que salir
+// lo que dice la ficha del producto y la pregunta frecuente tienen que salir
 // de la MISMA regla. Cuando cada pantalla tenía su copia, se desviaban.
 //
 // LA REGLA DEPENDE DEL PRODUCTO (el dueño, 19/11/2026). Antes había una sola
 // para todo —«pedido hasta las 8 a. m., entrega hoy desde las 5 p. m.»— y
-// CHAT-ED se la prometía también a quien preguntaba por una tarima:
+// se le prometía también a quien preguntaba por una tarima:
 //
 //   · CABECERAS: pedido hasta las 8 a. m. → a las 5 p. m. está lista y desde
 //     esa hora se reparte. Para otro día, a cualquier hora. Según la cantidad
@@ -178,7 +178,7 @@ export function horaLegible(h) {
 }
 
 /**
- * La regla dicha en palabras, para la ficha, el carrito, el pago y CHAT-ED.
+ * La regla dicha en palabras, para la ficha, el carrito y el pago.
  * Sale de la misma regla que calcula las fechas: no pueden contradecirse.
  */
 export function textoDePlazo(regla = REGLA_GENERAL) {
@@ -235,47 +235,23 @@ function horaDeInicio(label) {
 }
 
 /**
- * El plazo de cada tipo de producto que se vende, en palabras: lo que lee
- * CHAT-ED y lo que se propone para la pregunta frecuente. Los tipos sin regla
+ * El plazo de cada tipo de producto que se vende, en palabras: lo que se
+ * propone para la pregunta frecuente. Los tipos sin regla
  * propia van juntos con la general.
  * @param categorias  [{ id, label }] de los tipos que tienen productos a la venta
  */
-export function plazosPorCategoria(reglas, categorias = [], decir = textoDePlazo) {
+export function plazosPorCategoria(reglas, categorias = []) {
   const propias = categorias.filter((c) => c.id !== 'general' && reglas?.[c.id]);
   const resto = categorias.filter((c) => !reglas?.[c.id]);
-  const lista = propias.map((c) => ({ nombre: c.label || c.id, texto: decir(reglas[c.id]) }));
+  const lista = propias.map((c) => ({ nombre: c.label || c.id, texto: textoDePlazo(reglas[c.id]) }));
   if (resto.length || !propias.length) {
     const nombres = resto.map((c) => c.label || c.id);
     lista.push({
       nombre: nombres.length ? nombres.join(', ') : 'Todos los productos',
-      texto: decir(reglas?.general || REGLA_GENERAL),
+      texto: textoDePlazo(reglas?.general || REGLA_GENERAL),
     });
   }
   return lista;
-}
-
-/**
- * La misma regla escrita para CHAT-ED: corta, con mayúsculas en lo que no
- * puede confundir. Con la frase pensada para el cliente, el modelo mezclaba
- * los tipos (a una cabecera le añadía el «según disponibilidad» de la tarima).
- */
-export function reglaParaElAsistente(regla = REGLA_GENERAL) {
-  const partes = [];
-  if (regla.corte === null) {
-    partes.push('NO hay entrega el mismo día');
-  } else if (regla.seguro) {
-    partes.push(`pedido hasta las ${horaLegible(regla.corte)} → se entrega HOY ${regla.desde ? `desde las ${horaLegible(regla.desde)}` : 'en el próximo horario disponible'} (seguro)`);
-  } else {
-    partes.push(
-      `pedido hasta las ${horaLegible(regla.corte)} → PUEDE salir hoy desde las ${horaLegible(regla.desde)} SOLO si el taller` +
-        ' tiene disponibilidad (NO es seguro: se confirma por WhatsApp)'
-    );
-  }
-  const despues = cuandoSiNoEsHoy(regla);
-  if (regla.corte === null) partes.push(`se entrega ${despues} del pedido, a la hora que elija el cliente`);
-  else partes.push(`pedido después → ${despues}${regla.desde ? `, pero SOLO desde las ${horaLegible(regla.desde)} (ese día se fabrica)` : ''}; después, a la hora que elija el cliente`);
-  partes.push(regla.demora ? `puede demorar de ${regla.demora} más según la cantidad de pedidos (díselo)` : 'sin aviso de demora');
-  return partes.join(' · ');
 }
 
 // Lo de provincia no lo decide la tienda sino la agencia: se dice tal cual.

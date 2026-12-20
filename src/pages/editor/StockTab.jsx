@@ -5,8 +5,8 @@ import { reglaDelPedido, reglasDeEntrega, textoDePlazo, TIPO_STOCK } from '../..
 //
 // Hoy todo se fabrica a pedido. Si algún día hay muebles ya hechos, se marcan
 // aquí y la tienda les da la regla «En stock» (panel → Entrega): entrega
-// inmediata en vez del plazo de fabricación, en la ficha, el carrito, el pago
-// y CHAT-ED. Es un sí/no por producto, a propósito sin contador de unidades:
+// inmediata en vez del plazo de fabricación, en la ficha, el carrito y el pago.
+// Es un sí/no por producto, a propósito sin contador de unidades:
 // cuando se acaba, se desmarca. Un contador que no se descuenta solo
 // prometería entregas que no se pueden cumplir.
 

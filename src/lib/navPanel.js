@@ -24,7 +24,7 @@ export const PANTALLAS_PANEL = [
 export const PANTALLAS_EDITOR = [
   'productos', 'stock', 'categorias', 'colores', 'tamanos', 'servicios',
   'portafolio', 'aliados', 'branding', 'portada', 'vitrina', 'garantias',
-  'config', 'pagos', 'entrega', 'faq', 'encuesta', 'chatbot', 'respaldos',
+  'config', 'pagos', 'entrega', 'faq', 'encuesta', 'respaldos',
   'legal', 'integraciones', 'security',
 ];
 
@@ -114,7 +114,6 @@ export const SECCIONES = [
       { id: 'pagos', label: 'Pagos', claves: 'yape plin tarjeta culqi transferencia qr' },
       { id: 'entrega', label: 'Entrega', claves: 'envio delivery plazo reparto horario' },
       { id: 'encuesta', label: 'Encuesta' },
-      { id: 'chatbot', label: 'Entrenar asistente', claves: 'chat bot' },
       { id: 'respaldos', label: 'Copias de seguridad' },
       { id: 'legal', label: 'Legal', claves: 'terminos privacidad politica' },
       { id: 'integraciones', label: 'Integraciones', claves: 'google shopping merchant anuncios catalogo feed' },

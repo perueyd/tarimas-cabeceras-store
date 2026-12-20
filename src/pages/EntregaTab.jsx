@@ -29,7 +29,7 @@ export default function EntregaTab({ catalog, api, flash }) {
     { id: TIPO_STOCK, nombre: 'En stock (entrega inmediata)' },
     { id: 'general', nombre: 'General' },
   ];
-  // Para la pregunta frecuente y CHAT-ED solo cuentan los tipos que de verdad se venden.
+  // Para la pregunta frecuente solo cuentan los tipos que de verdad se venden.
   const conProductos = new Set((catalog.products || []).filter((p) => !p.oculto && !p.esServicio).map((p) => p.category));
   const categoriasALaVenta = filasDeReglas.filter((f) => conProductos.has(f.id)).map((f) => ({ id: f.id, label: f.nombre }));
   const [data, setData] = useState({
@@ -114,8 +114,8 @@ export default function EntregaTab({ catalog, api, flash }) {
       <section>
         <h3 className="mb-1 text-lg font-semibold">Cuándo se entrega cada tipo de producto</h3>
         <p className="mb-4 text-sm text-neutral-600">
-          De aquí salen la fecha más cercana que se ofrece al pagar, lo que dice cada ficha y lo que contesta
-          CHAT-ED. Debajo de cada regla ves la frase exacta que lee el cliente.
+          De aquí salen la fecha más cercana que se ofrece al pagar, y lo que dice cada
+          ficha. Debajo de cada regla ves la frase exacta que lee el cliente.
         </p>
         <div className="space-y-3">
           {filasDeReglas.map(({ id, nombre }) => {
@@ -204,7 +204,7 @@ export default function EntregaTab({ catalog, api, flash }) {
         </div>
 
         {/* La pregunta frecuente es texto libre: se quedó diciendo la regla vieja
-            («hasta las 8 a. m.» para todo) y CHAT-ED la repetía. Un botón la pone
+            («hasta las 8 a. m.» para todo). Un botón la pone
             al día con lo de arriba, sin tener que redactarla. */}
         <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
           <p className="font-medium">Pregunta frecuente «¿Cuánto demora la entrega?»</p>

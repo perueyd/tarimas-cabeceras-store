@@ -88,11 +88,6 @@ export default function SecurityTab({ catalog }) {
             titulo="Conexión cifrada obligatoria"
             detalle="HTTPS forzado, y el navegador tiene prohibido cargar recursos de sitios no autorizados."
           />
-          <Item
-            estado="activo"
-            titulo="Los asistentes no inventan precios"
-            detalle="El chatbot y JARVIS solo usan datos de tu catálogo, y JARVIS exige tu clave: no responde a nadie más."
-          />
         </div>
       </section>
 

@@ -1,6 +1,5 @@
 import { Suspense, useEffect } from 'react';
 import { lazyConRecarga } from './lib/cargarPieza.js';
-import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { initAnalytics, trackPageView } from './lib/analytics.js';
 import { contarVisita } from './lib/visitas.js';
@@ -39,7 +38,6 @@ const Live = lazyConRecarga(() => import('./pages/Live.jsx'));
 const ConstanciaPage = lazyConRecarga(() => import('./pages/ConstanciaPage.jsx'));
 const Garantia = lazyConRecarga(() => import('./pages/Garantia.jsx'));
 const Taller = lazyConRecarga(() => import('./pages/Taller.jsx'));
-const ChatbotWidget = lazyConRecarga(() => import('./components/ChatbotWidget.jsx'));
 import Track from './pages/Track.jsx';
 import ComplaintsBook from './pages/ComplaintsBook.jsx';
 import LegalPage from './pages/LegalPage.jsx';
@@ -110,10 +108,6 @@ export default function App() {
   const enLaConstancia = pathname === '/constancia';
   // En la ficha el WhatsApp va por encima de la barra de compra.
   const enLaFicha = pathname.startsWith('/producto/');
-  // El chat ya no tiene botón flotante (11/12/2026, el dueño se quedó solo
-  // con el de WhatsApp): se abre desde el menú. Sin botón no tapa nada, así
-  // que está en todas las páginas de la tienda menos el taller (privado).
-  const sinChat = pathname === '/taller';
   // Celular: botones abajo (src/lib/barraInferior.js). Con la barra, lo de
   // abajo de la página y los botones flotantes suben lo que mide (4 rem).
   const conBarra = mostrarBarraInferior(pathname);
@@ -174,15 +168,6 @@ export default function App() {
           <Footer />
           {!enElLive && !enLaConstancia && (
             <WhatsAppButton sobreBarra={enLaFicha} sobreBarraInferior={conBarra} />
-          )}
-          {/* Si el chat no se puede cargar, se queda sin chat; el resto de
-              la página sigue en pie (antes se caía la página entera). */}
-          {!sinChat && (
-            <ErrorBoundary silencioso>
-              <Suspense fallback={null}>
-                <ChatbotWidget sobreBarraInferior={conBarra} />
-              </Suspense>
-            </ErrorBoundary>
           )}
           {conBarra && <BarraInferior />}
           <AvisoCookies />

@@ -124,19 +124,6 @@ async function mirar() {
   } catch (err) {
     linea('Catálogo', `⚠ no responde (${err.message})`);
   }
-
-  // Los bots se caen solos cuando Groq retira un modelo, y no avisan.
-  try {
-    const res = await fetch(`${WEB}/api/chatbot`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] }),
-      signal: AbortSignal.timeout(25000),
-    });
-    linea('CHAT-ED', res.ok ? 'responde' : `⚠ CAÍDO (${res.status}) — revisa GROQ_MODEL en Vercel`);
-  } catch {
-    linea('CHAT-ED', '⚠ no responde');
-  }
 }
 
 await mirar();

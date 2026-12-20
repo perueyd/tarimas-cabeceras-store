@@ -106,8 +106,8 @@ export default function BrandingTab({ catalog, api, flash }) {
               className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
             />
             <span className="mt-1 block text-xs text-neutral-500">
-              Para empresas y compras por volumen. Sale en el pie de página, en el pago cuando piden factura, y
-              CHAT-ED se lo da a quien compra para una empresa. Déjalo vacío para no mostrarlo.
+              Para empresas y compras por volumen. Sale en el pie de página, en el pago cuando piden factura y
+              en los datos que lee Google. Déjalo vacío para no mostrarlo.
             </span>
           </label>
           <label className="block">

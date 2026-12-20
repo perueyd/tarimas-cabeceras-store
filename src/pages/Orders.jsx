@@ -11,7 +11,6 @@ import PromoEditor from './PromoEditor.jsx';
 import LiveTab from './LiveTab.jsx';
 import ReiniciarDatos from './panel/ReiniciarDatos.jsx';
 import DescuentosAutoEditor from './DescuentosAutoEditor.jsx';
-import JarvisVoice from '../components/JarvisVoice.jsx';
 import QueHacerHoy from '../components/QueHacerHoy.jsx';
 import ErroresTab from './ErroresTab.jsx';
 import { BarraDelPanel, HermanasEnMovil, MenuDelPanel } from '../components/NavPanel.jsx';
@@ -119,15 +118,6 @@ export default function Orders() {
   const [filtro, setFiltro] = useState('todos');
   const [busqueda, setBusqueda] = useState('');
 
-  // La ejecuta JARVIS cuando le piden abrir una parte del panel. Devuelve
-  // false si la sección no existe, para que pueda decir "no encontré eso"
-  // en vez de afirmar que ya te llevó.
-  function abrirSeccion(seccion, subseccion) {
-    if (!SECCIONES_VALIDAS.has(seccion)) return false;
-    if (seccion === 'editar' && esDelEditor(subseccion)) irA(subseccion);
-    else irA(seccion);
-    return true;
-  }
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [editando, setEditando] = useState(null); // reseña en edición {id, estrellas, comentario}
@@ -835,11 +825,6 @@ export default function Orders() {
         />
       )}
 
-      {/* JARVIS acompaña TODO el panel, no solo la pestaña de edición. Va aquí
-          (dentro del bloque autenticado) para que el cliente nunca lo vea. */}
-      {/* onNavegar es lo que permite que JARVIS ABRA de verdad una sección
-          cuando se lo piden, en vez de decir "te estoy llevando" sin moverse. */}
-      <JarvisVoice adminKey={key} onNavegar={abrirSeccion} />
       </main>
       </div>
       </div>
@@ -885,14 +870,6 @@ function fechaDeHoy() {
     })
     .replace(/^\w/, (c) => c.toUpperCase());
 }
-
-// Secciones que JARVIS puede abrir. Se valida contra esta lista para que no
-// pueda "abrir" algo que no existe y quedarse tan tranquilo.
-const SECCIONES_VALIDAS = new Set([
-  'resumen', 'pedidos', 'resenas', 'carritos', 'reclamos', 'suscriptores',
-  'encuestas', 'ofertas', 'promos', 'descAuto', 'analytics', 'historial', 'editar',
-  'impuestos', 'visitas', 'errores', 'live',
-]);
 
 // Una cifra del negocio.
 //
