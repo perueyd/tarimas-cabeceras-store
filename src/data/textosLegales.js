@@ -47,7 +47,6 @@ Para funcionar usamos proveedores que actúan como encargados de tratamiento. Ca
 · Culqi (Perú) — procesamiento de pagos con tarjeta y Cuotéalo, junto con sus proveedores de prevención de fraude y de verificación 3-D Secure.
 · Vercel Inc. (Estados Unidos) — alojamiento de la web y de las fotos.
 · Upstash (Estados Unidos) — base de datos donde se guardan los pedidos.
-· Groq Inc. (Estados Unidos) — asistente de chat, SOLO si lo usas. Recibe el texto de la conversación.
 · Google LLC (Estados Unidos) — copia de los pedidos en Google Sheets y correos de confirmación y seguimiento del pedido enviados desde Gmail; y estadísticas de visitas, SOLO si aceptas las cookies analíticas.
 · Meta Platforms Inc. (Estados Unidos) — publicidad, SOLO si aceptas las cookies de publicidad; y WhatsApp, cuando nos escribes por ese medio.
 Si pagas con Cuotéalo, el Banco de Crédito del Perú (BCP) evalúa tu solicitud de crédito en su propia página y trata esos datos como responsable, bajo su propia política de privacidad.

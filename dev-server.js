@@ -90,8 +90,7 @@ async function createServer() {
                 res.writeHead(mockRes.statusCode || 200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify(data));
               },
-              // write() permite respuestas por partes (el modo voz de JARVIS
-              // habla mientras el texto sigue llegando). La primera escritura
+              // write() permite respuestas por partes, como en Vercel. La primera escritura
               // manda las cabeceras que el handler haya puesto con setHeader.
               write: (chunk) => {
                 if (!res.headersSent) res.writeHead(mockRes.statusCode || 200);

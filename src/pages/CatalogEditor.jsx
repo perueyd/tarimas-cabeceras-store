@@ -6,7 +6,6 @@ import EntregaTab from './EntregaTab.jsx';
 import IntegrationsTab from './IntegrationsTab.jsx';
 import SecurityTab from './SecurityTab.jsx';
 import GarantiasTab from './GarantiasTab.jsx';
-import ChatbotTab from './ChatbotTab.jsx';
 import RespaldosTab from './RespaldosTab.jsx';
 import VistaPrevia from '../components/VistaPrevia.jsx';
 
@@ -99,7 +98,6 @@ export default function CatalogEditor({ adminKey, sub = 'productos', nuevo = fal
       {sub === 'tamanos' && <TamanosTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'config' && <ConfigTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'garantias' && <GarantiasTab catalog={catalog} api={api} flash={flash} />}
-      {sub === 'chatbot' && <ChatbotTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'pagos' && <PagosTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} />}
       {sub === 'entrega' && <EntregaTab catalog={catalog} api={api} flash={flash} />}
       {sub === 'integraciones' && <IntegrationsTab catalog={catalog} api={api} flash={flash} adminKey={adminKey} />}

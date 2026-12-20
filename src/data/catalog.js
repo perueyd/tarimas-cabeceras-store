@@ -9,7 +9,7 @@ import { PRIVACIDAD, TERMINOS } from './textosLegales.js';
 // whatsapp: tu número con código de país, sin espacios ni "+" (ej. '51987654321').
 //           Si lo dejas vacío, el botón de WhatsApp no se muestra.
 // El plazo de entrega ya no es un texto: sale de las reglas de src/lib/entrega.js
-// (panel → Entrega), para que la ficha, el pago y CHAT-ED digan lo mismo.
+// (panel → Entrega), para que la ficha y el pago digan lo mismo.
 // deliveryMinDays: días mínimos desde hoy para elegir fecha de entrega en el checkout.
 export const storeConfig = {
   // ---------- BRANDING (Logo, nombre, identidad) ----------
@@ -25,7 +25,7 @@ export const storeConfig = {
     telefonoFormato: '951 278 010',
     email: '',
     // Ventas corporativas (empresas, por volumen, con factura): sale en el pie
-    // de página, en el pago al pedir factura y lo da CHAT-ED (src/lib/contacto.js).
+    // de página, en el pago al pedir factura (src/lib/contacto.js).
     correoCorporativo: 'corporacionagamenon@gmail.com',
     // Canal de WhatsApp (dueño, 06/12/2026): sale en el pie de página y al
     // terminar la compra. Se sigue por voluntad propia, así que es la forma

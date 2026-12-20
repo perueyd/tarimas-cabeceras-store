@@ -4,8 +4,7 @@
 //   npm run revisar-tienda -- http://localhost:5173    (para probar en local)
 //
 // Las pruebas de `npm test` miran el código. Esto mira la tienda publicada: si
-// Redis se vació, si una foto devuelve 404, si los bots dejaron de responder
-// porque Groq retiró el modelo. Nada de eso se nota compilando.
+// Redis se vació o si una foto devuelve 404. Nada de eso se nota compilando.
 //
 // Esta es la revisión que habría cazado la pérdida del catálogo el mismo día
 // en vez de semanas después.
@@ -243,30 +242,6 @@ await revisar('El RUC y la razón social están publicados', async () => {
   if (!ruc) throw new Error('falta el RUC en los datos de la tienda (obligatorio por Ley 29571)');
   if (!razon) throw new Error('falta la razón social en los datos de la tienda');
   if (!html.includes('<div id="root"')) return 'la página principal se ve rara, revísala a ojo';
-  return null;
-});
-
-// ---------------------------------------------------------------------------
-// Los dos asistentes
-//
-// Groq retira modelos cada cierto tiempo sin avisar. Cuando pasa, los bots
-// dejan de responder y nadie se entera hasta que un cliente se queja.
-// ---------------------------------------------------------------------------
-
-await revisar('CHAT-ED responde a los clientes', async () => {
-  const res = await pedir('/api/chatbot', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] }),
-  });
-  if (res.status === 429) return 'límite de peticiones alcanzado; vuelve a intentar en un rato';
-  if (!res.ok) {
-    const texto = (await res.text()).slice(0, 200);
-    throw new Error(
-      `/api/chatbot devolvió ${res.status}. ${texto}\n` +
-        '    Si menciona el modelo, Groq lo retiró: cambia GROQ_MODEL en Vercel.'
-    );
-  }
   return null;
 });
 

@@ -17,13 +17,13 @@ qué — mantén ese estilo.
   permanente en `vercel.json`, 12/12/2026: Google seguía mostrando la vieja).
   `/api/` no se redirige, por si algún aviso (Culqi) apunta a la vieja.
 - Stack: React + Vite · funciones serverless de Vercel en `api/` · Redis Upstash
-  · Tailwind · Culqi (pagos) · Groq (los dos asistentes de IA)
+  · Tailwind · Culqi (pagos)
 
 ## Restricciones del plan gratuito — respétalas o el despliegue falla
 
 **Máximo 12 funciones serverless.** Cada archivo suelto en `api/` cuenta como
 una. El proyecto llegó a 24 y Vercel rechazó TODOS los despliegues durante días
-sin que se notara. Ahora hay 10.
+sin que se notara. Ahora hay 8.
 
 Para añadir un endpoint nuevo: NO crees `api/loquesea.js`. Ponlo en
 `api/_rutas/` y regístralo en el mapa de `api/[ruta].js`. Los archivos que
@@ -83,8 +83,7 @@ lo haría Vercel (Vite solo no las ejecuta). Sin credenciales de Upstash usa
 Si añades un comando de Redis nuevo, añádelo también a `_localdb.js` o en local
 fallará (ya pasó con `HGET` y `HINCRBY`).
 
-Claves en `.env.local`: `GROQ_API_KEY`, `ORDERS_ADMIN_KEY`. La de Groq está
-puesta en Vercel; en local puede estar sin configurar.
+Clave en `.env.local`: `ORDERS_ADMIN_KEY`.
 
 ## Boletas y facturas: la tienda NO emite
 
@@ -161,24 +160,14 @@ modelo, medida, color, opciones, fecha y horario. **Nunca añadas ahí nombre,
 teléfono, dirección, DNI, correo, observaciones, código ni monto**: la lista de
 campos es cerrada (`pedidoParaTaller`) y `pruebas/taller.test.js` lo vigila.
 
-## Los dos asistentes
+## Sin asistentes de IA para clientes
 
-- **CHAT-ED** (`api/chatbot.js`) — público, para clientes. El cliente lo ve como
-  «Asistente Agamenón» (`NOMBRE_ASISTENTE` en `src/data/sitio.js`, 08/12/2026) y
-  como asistente virtual AUTOMÁTICO: regla fija, vale aunque la personalidad
-  guardada diga otro nombre. Conoce el catálogo
-  real vía `api/_bot-conocimiento.js`; el dueño edita su personalidad desde el
-  panel. Nunca inventa precios. **No tiene botón flotante** (pedido del dueño,
-  11/12/2026: solo queda el de WhatsApp): se abre desde el menú con
-  `abrirAsistente()` (`src/lib/abrirAsistente.js`).
-- **JARVIS** (`api/jarvis.js`) — solo admin, exige la clave. Ejecuta acciones de
-  verdad con herramientas (`api/_jarvis-acciones.js`): abre secciones del panel,
-  consulta ventas reales. Tiene modo voz por streaming. **Si el modelo pide una
-  herramienta en modo voz, el servidor responde JSON en vez de texto** — el
-  navegador la ejecuta y vuelve a preguntar.
-
-Groq retira modelos cada cierto tiempo. Si los bots dejan de responder con
-404/400, actualiza `MODELO` (o la variable `GROQ_MODEL`).
+El chat de clientes («Asistente Agamenón», antes CHAT-ED) y JARVIS se
+quitaron por decisión del dueño (20/12/2026): casi nadie los usaba, se caían
+cada vez que Groq retiraba un modelo y un robot que contesta solo puede
+prometer algo que no es (Ley 29571). Los clientes escriben por WhatsApp. No
+los vuelvas a poner sin que el dueño lo pida. (La llave `CLAVE_ASISTENTE` es
+otra cosa: es la del asistente que edita el catálogo, y sigue.)
 
 ## Legal — Perú
 
@@ -317,8 +306,7 @@ cada producto se ACTIVA uno por uno (`product.contraEntrega: true`, lista con
 casillas debajo del adelanto). Sin marcar no lo acepta: un mueble a medida que
 nadie recibe no se vende a otro. Un pedido va contra entrega solo si TODO lo
 del carrito lo acepta: el pago esconde la opción y dice qué producto no la
-tiene, `api/orders.js` lo rechaza igual, y CHAT-ED lo ofrece solo para los
-marcados (`pruebas/metodos-pago.test.js`, `pruebas/bot-plazos.test.js`).
+tiene, y `api/orders.js` lo rechaza igual (`pruebas/metodos-pago.test.js`).
 
 ## Google Shopping, Meta y TikTok: `api/_rutas/feed.js`
 
@@ -477,18 +465,15 @@ Todo se fabrica a pedido; lo marcado en el panel → Stock (`product.enStock`)
 usa la regla `stock` (entrega inmediata, hoy hasta las 4 p. m.): elige la
 regla con `tipoDeEntrega(producto)`, nunca con `producto.category` a secas.
 
-- Pago, ficha, carrito, armador de dormitorio y CHAT-ED usan las MISMAS
+- Pago, ficha, carrito, armador de dormitorio y la pregunta frecuente usan las MISMAS
   funciones (`reglaDelPedido`, `textoDePlazo`, `plazosPorCategoria`). No
   escribas el plazo a mano en ningún texto: antes había un `leadTime` libre y
-  una pregunta frecuente que se contradecían con el pago, y CHAT-ED le
-  prometía a una tarima la regla de las cabeceras.
+  una pregunta frecuente que se contradecían con el pago.
 - Con varios tipos en el carrito manda la regla más exigente.
-- CHAT-ED recibe los plazos y las formas de pago activas como sección
-  «oficial», que manda sobre las preguntas frecuentes (`api/_bot-conocimiento.js`).
 - **Correo de ventas corporativas** (`src/lib/contacto.js`, pedido del dueño
   22/11/2026): `contacto.correoCorporativo`, de fábrica
   corporacionagamenon@gmail.com, editable en Branding → Contacto. Sale en el
-  pie de página, en el pago al marcar «Necesito factura», en CHAT-ED y en los
+  pie de página, en el pago al marcar «Necesito factura» y en los
   datos de Google. `contacto` se mezcla por dentro en `getCatalog`: el guardado
   en Redis es antiguo y, mezclado de golpe, tapaba los datos nuevos de fábrica.
 - **Observaciones del cliente** (`src/lib/observaciones.js`): texto libre del

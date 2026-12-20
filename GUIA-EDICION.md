@@ -33,7 +33,7 @@ usan la «regla general». De fábrica:
   desde las 5 p. m.
 
 De esas reglas salen solas la fecha más cercana del pago, la frase de cada
-ficha y del carrito, y lo que contesta CHAT-ED. Debajo de cada regla ves la
+ficha y del carrito. Debajo de cada regla ves la
 frase exacta que lee el cliente. El botón **«Guardar las reglas y usar este
 texto en las preguntas frecuentes»** pone al día la pregunta «¿Cuánto demora
 la entrega?».
@@ -539,8 +539,6 @@ Cosas que conviene saber:
   inventado es publicidad engañosa (INDECOPI). Si en una foto se reconoce la
   casa de un cliente o sale una persona, pídele permiso antes.
 - Escribe los precios **con IGV incluido**, también el «desde».
-- El chat de la web (CHAT-ED) conoce tus planes y sus precios: si cambias un
-  precio aquí, el chat lo dice al momento.
 
 ## Aliados: profesionales que venden a través de tu página
 

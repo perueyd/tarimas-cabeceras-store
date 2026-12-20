@@ -1,7 +1,7 @@
 // El correo de ventas corporativas (empresas, compras por volumen, con
 // factura). Pedido del dueño, 22/11/2026: corporacionagamenon@gmail.com.
 //
-// Lo usan el pie de página, el pago (cuando piden factura), CHAT-ED y los
+// Lo usan el pie de página, el pago (cuando piden factura) y los
 // datos que lee Google, así que vive en un solo sitio. Se edita en el panel →
 // Branding → Contacto; si queda vacío o mal escrito, no se muestra en ninguna
 // parte (un enlace roto de correo es peor que no tenerlo).
