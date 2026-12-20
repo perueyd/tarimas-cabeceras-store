@@ -10,6 +10,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { comprimirImagen, formatearPeso } from '../../lib/comprimirImagen.js';
 
+// Tope de lo que se acepta ANTES de comprimir.
+const TOPE_MB = 50;
+
 export function UploadButton({ adminKey, onUploaded, label = '📷 Subir', multiple = false, onBatch }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -49,12 +52,12 @@ export function UploadButton({ adminKey, onUploaded, label = '📷 Subir', multi
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (!files.length) return;
-    // El tope sube a 12 MB porque ya no se envía el original: se comprime aquí
-    // y lo que viaja al servidor son unos cientos de KB. Antes había que
-    // rechazar cualquier foto de celular moderna.
-    const grande = files.find((f) => f.size > 12 * 1024 * 1024);
+    // El original no viaja: se comprime aquí y al servidor llegan unos cientos
+    // de KB. Por eso el tope es alto: los PNG que exporta Canva pesan de 4 a
+    // 27 MB y con 12 MB se rechazaban casi todos (el dueño, 20/12/2026).
+    const grande = files.find((f) => f.size > TOPE_MB * 1024 * 1024);
     if (grande) {
-      alert(`"${grande.name}" pesa más de 12 MB, demasiado incluso para comprimirla. Redúcela e intenta de nuevo.`);
+      alert(`"${grande.name}" pesa más de ${TOPE_MB} MB, demasiado incluso para comprimirla. Redúcela e intenta de nuevo.`);
       return;
     }
     ahorroRef.current = { original: 0, final: 0 };

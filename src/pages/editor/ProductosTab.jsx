@@ -821,7 +821,18 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
               placeholder="Sube una foto o pega una URL"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-ink"
             />
-            <UploadButton adminKey={adminKey} onUploaded={(url) => set('baseImage', url)} />
+            {/* Se pueden elegir varias a la vez (el dueño, 20/12/2026: elegía la
+                carpeta entera y solo le dejaba una). La primera queda de
+                imagen principal y las demás pasan a la galería. */}
+            <UploadButton
+              adminKey={adminKey}
+              multiple
+              onBatch={(subidos) => {
+                if (!subidos.length) return;
+                set('baseImage', subidos[0].url);
+                if (subidos.length > 1) agregarFotos(subidos.slice(1));
+              }}
+            />
             <BorrarFoto url={p.baseImage} adminKey={adminKey} onBorrada={() => set('baseImage', '')} />
           </div>
         </label>
