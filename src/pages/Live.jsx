@@ -121,7 +121,6 @@ export default function Live() {
 
   useEffect(() => {
     consultar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Mucha gente entra un minuto ANTES de que el dueño encienda el live. En vez
@@ -135,7 +134,6 @@ export default function Live() {
       else if (document.visibilityState === 'visible') consultar();
     }, 30000);
     return () => clearInterval(reloj);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado]);
 
   const responsable = storeConfig.razonSocial || NOMBRE_TIENDA;

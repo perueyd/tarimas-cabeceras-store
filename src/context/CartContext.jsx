@@ -102,7 +102,6 @@ export function CartProvider({ children }) {
     if (hayCambio) dispatch({ type: 'REFRESCAR_PRECIOS', precios });
     // También cuando el carrito se RESTAURA (cambiar forma de pago): traía los
     // precios de antes y, si uno había cambiado, el cobro se rechazaba.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, products, items]);
 
   const addItem = (item) => dispatch({ type: 'ADD', item });

@@ -13,7 +13,6 @@ export function limpiarObservaciones(valor) {
   // Solo texto: un objeto llegaría como «[object Object]».
   return (typeof valor === 'string' ? valor : '')
     .replace(/[^\S\n]+/g, ' ')
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
