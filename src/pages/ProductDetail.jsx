@@ -5,7 +5,6 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { medidaInicial, medidaRecordada, recordarMedida } from '../lib/medidaElegida.js';
 import ProductImage from '../components/ProductImage.jsx';
-import { fotoChica } from '../lib/fotoChica.js';
 import { siguienteIndice, useDeslizarFotos } from '../lib/deslizarFotos.js';
 import ColorPicker from '../components/ColorPicker.jsx';
 import ProductZoomModal from '../components/ProductZoomModal.jsx';
