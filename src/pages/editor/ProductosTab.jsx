@@ -8,12 +8,22 @@
 // código del proyecto en un solo archivo. Cada cambio pequeño obligaba a
 // abrirlo entero.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import EditorZonasColor from '../../components/EditorZonasColor.jsx';
 import { BorrarFoto, Field, Seccion, UploadButton, useReordenar, useReordenarScopes } from './comunes.jsx';
 import { separarIGV } from '../../lib/igv.js';
 import MenuAcciones from './MenuAcciones.jsx';
 import PrecioRapido from './PrecioRapido.jsx';
+import { borrarBorrador, claveBorrador, faltaParaBorrador, guardarBorrador, hayCambios, leerBorrador } from '../../lib/borradorProducto.js';
+
+// Lo mismo que exige «Guardar producto» (handleSave): con precio (o a medida),
+// con colores si la foto se repinta, y con foto. Un borrador sin esto no se
+// puede mostrar en la tienda.
+function faltaParaMostrar(p) {
+  return (Object.keys(p.sizePricing || {}).length === 0 && !p.aMedida)
+    || (p.tintable && (p.availableColors || []).length === 0)
+    || !p.baseImage;
+}
 
 // Un producto recién creado, con todos sus campos vacíos.
 //
@@ -101,7 +111,7 @@ export function ProductosTab({ catalog, api, flash, adminKey, nuevo = false, bus
     }
     const payload = { ...producto, specs: specsObj };
     await api('POST', 'product', payload);
-    flash(`Producto "${producto.name}" guardado.`);
+    flash(producto.oculto ? `"${producto.name}" guardado como borrador (oculto en la tienda).` : `Producto "${producto.name}" guardado.`);
     setEditando(null);
   }
 
@@ -125,6 +135,12 @@ export function ProductosTab({ catalog, api, flash, adminKey, nuevo = false, bus
 
   // Muestra u oculta un producto de la tienda sin borrarlo (borrador).
   async function toggleOculto(p) {
+    // Un borrador puede guardarse sin precio o sin foto; publicarlo así
+    // pondría en la tienda una ficha rota. Primero hay que completarlo.
+    if (p.oculto && faltaParaMostrar(p)) {
+      alert(`"${p.name}" todavía no se puede mostrar: le falta el precio, los colores o la foto. Ábrelo con Editar, complétalo y guarda.`);
+      return;
+    }
     await api('POST', 'product', { ...p, oculto: !p.oculto });
     flash(!p.oculto ? `"${p.name}" ocultado (borrador).` : `"${p.name}" visible en la tienda.`);
   }
@@ -207,8 +223,26 @@ export function ProductosTab({ catalog, api, flash, adminKey, nuevo = false, bus
     );
   }
 
+  // Un producto nuevo a medio escribir que quedó en este navegador (se
+  // recargó la página o se cerró sin guardar): se avisa para retomarlo.
+  const nuevoSinTerminar = leerBorrador(window.localStorage, claveBorrador(''));
+
   return (
     <div>
+      {nuevoSinTerminar && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <span className="flex-1">
+            📝 Tienes un producto nuevo sin terminar
+            {nuevoSinTerminar.producto?.name ? <> (<strong>{nuevoSinTerminar.producto.name}</strong>)</> : ''}.
+          </span>
+          <button
+            onClick={() => setEditando({ ...PRODUCTO_VACIO, specs: [], availableColors: [] })}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
+          >
+            Continuar
+          </button>
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button
           onClick={() => setEditando({ ...PRODUCTO_VACIO, specs: [], availableColors: [] })}
@@ -514,6 +548,34 @@ function normalizarSpecsForm(specs) {
 function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
   const [p, setP] = useState(() => ({ ...initial, specs: normalizarSpecsForm(initial?.specs) }));
   const [saving, setSaving] = useState(false);
+  // Copia de lo escrito en este navegador (src/lib/borradorProducto.js): si
+  // se recarga la página, al volver a abrir el producto se puede recuperar.
+  const clave = claveBorrador(initial.id);
+  const inicial = useRef(p).current;
+  const [copia, setCopia] = useState(() => {
+    const b = leerBorrador(window.localStorage, clave);
+    return b && hayCambios(b.producto, inicial) ? b : null;
+  });
+  // Mientras se ofrece recuperar, no se pisa la copia con lo nuevo.
+  useEffect(() => {
+    if (copia) return undefined;
+    const t = setTimeout(() => {
+      if (hayCambios(p, inicial)) guardarBorrador(window.localStorage, clave, p);
+      else borrarBorrador(window.localStorage, clave);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [p, copia, clave, inicial]);
+  // Y si igual se intenta cerrar o recargar con cambios, el navegador avisa.
+  useEffect(() => {
+    if (!hayCambios(p, inicial)) return undefined;
+    const avisar = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [p, inicial]);
+  function cancelar() {
+    borrarBorrador(window.localStorage, clave);
+    onCancel();
+  }
   // Foto cuya "zona que cambia de color" se está editando (null = cerrado).
   const [zonaEditando, setZonaEditando] = useState(null);
   const isNew = !catalog.products.some((x) => x.id === initial.id);
@@ -636,6 +698,23 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
     }));
   }
   // Mueve una foto de la galería al soltarla en otra posición.
+  // La foto de la galería que se ve en grande (pedido del dueño, 20/12/2026:
+  // ver cada foto bien antes de ordenarlas). Se guarda la dirección, no la
+  // posición, para que siga marcada aunque se mueva.
+  const [fotoVista, setFotoVista] = useState(null);
+  // Cambia una foto de la galería por la principal: la que era principal
+  // pasa a la galería en su lugar, así no se pierde ninguna.
+  function usarComoPrincipal(url) {
+    setP((prev) => {
+      const lista = normalizarGaleria(prev.gallery);
+      const i = lista.findIndex((f) => f.url === url);
+      if (i < 0) return prev;
+      if (prev.baseImage) lista[i] = { url: prev.baseImage, tintable: Boolean(prev.tintable) };
+      else lista.splice(i, 1);
+      return { ...prev, baseImage: url, gallery: lista };
+    });
+    setFotoVista(null);
+  }
   function moverFoto(desde, hasta) {
     setP((prev) => {
       const lista = normalizarGaleria(prev.gallery);
@@ -769,6 +848,22 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
       alert('Marca al menos un color en "Colores disponibles", o desmarca "Repintar esta foto" si el producto se vende tal cual.');
       return;
     }
+    await enviar(p);
+  }
+
+  // Guardar oculto aunque falten precio, colores o fotos (pedido del dueño,
+  // 20/12/2026). Un borrador no sale en la tienda, ni en Google ni en el mapa
+  // del sitio, y el cobro rechaza lo que no tenga precio.
+  async function handleBorrador() {
+    const falta = faltaParaBorrador(p);
+    if (falta) {
+      alert(falta);
+      return;
+    }
+    await enviar({ ...p, oculto: true });
+  }
+
+  async function enviar(p) {
     // Un precio de oferta solo cuenta si es menor al precio regular de ese
     // mismo tamaño — cualquier otro caso se descarta antes de guardar.
     const offerPricing = {};
@@ -785,6 +880,7 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
     setSaving(true);
     try {
       await onSave({ ...p, offerPricing, opciones });
+      borrarBorrador(window.localStorage, clave);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -795,6 +891,30 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5">
       <p className="mb-4 text-sm font-medium">{isNew ? 'Nuevo producto' : `Editando: ${initial.name}`}</p>
+
+      {copia && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>
+            📝 Tienes cambios sin guardar de{' '}
+            {new Date(copia.guardadoEn).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
+            {copia.producto?.name ? <> en <strong>{copia.producto.name}</strong></> : ''}. ¿Los recuperas?
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              onClick={() => { setP(copia.producto); setCopia(null); }}
+              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
+            >
+              Recuperar
+            </button>
+            <button
+              onClick={() => { borrarBorrador(window.localStorage, clave); setCopia(null); }}
+              className="rounded-lg border border-amber-400 px-3 py-1.5 text-xs hover:bg-amber-100"
+            >
+              Descartar
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="ID único (sin espacios, para la URL)" value={p.id} disabled={!isNew} onChange={(v) => set('id', v.trim().toLowerCase().replace(/\s+/g, '-'))} />
@@ -896,22 +1016,64 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
         <p className="mb-2 text-xs text-neutral-500">
           Fotos extra del mueble (otros ángulos, detalle de la tela, ambientado). Se muestran en la
           página del producto, y el cliente puede pasar entre ellas. Puedes subir{' '}
-          <strong>varias a la vez</strong>, arrastrarlas para ordenarlas, y marcar con{' '}
+          <strong>varias a la vez</strong>, tocar una para verla en grande, arrastrarlas para ordenarlas, y marcar con{' '}
           <strong>🎨</strong> las que también deban repintarse con el color elegido (ej. otro ángulo
           del mismo tapizado).
         </p>
+        {(() => {
+          // Vista grande de la foto marcada, con flechas para moverla y para
+          // volverla la principal. Debajo siguen las miniaturas.
+          const lista = normalizarGaleria(p.gallery);
+          if (!lista.length) return null;
+          const i = Math.max(0, lista.findIndex((f) => f.url === fotoVista));
+          const f = lista[i];
+          return (
+            <div className="mb-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+              <img src={f.url} alt="" className="mx-auto h-72 w-full rounded-lg object-contain" />
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  onClick={() => moverFoto(i, i - 1)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 hover:border-ink disabled:opacity-40"
+                >
+                  ← Antes
+                </button>
+                <span className="px-2 text-neutral-600">Foto {i + 1} de {lista.length}</span>
+                <button
+                  type="button"
+                  disabled={i === lista.length - 1}
+                  onClick={() => moverFoto(i, i + 1)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 hover:border-ink disabled:opacity-40"
+                >
+                  Después →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => usarComoPrincipal(f.url)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 hover:border-ink"
+                  title="Esta pasa a ser la foto principal y la principal de ahora pasa a la galería"
+                >
+                  ⭐ Usar como principal
+                </button>
+              </div>
+            </div>
+          );
+        })()}
         {normalizarGaleria(p.gallery).length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {normalizarGaleria(p.gallery).map((f, i) => {
               const { arrastrando, destino } = orden.estado('galeria', i);
+              const marcada = f.url === fotoVista || (!fotoVista && i === 0);
               return (
                 <div
                   key={f.url}
                   {...orden.props('galeria', i, moverFoto)}
-                  className={`relative cursor-move transition ${arrastrando ? 'opacity-40' : ''} ${
-                    destino ? 'ring-2 ring-sky-400' : ''
+                  onClick={() => setFotoVista(f.url)}
+                  className={`relative cursor-move rounded-lg transition ${arrastrando ? 'opacity-40' : ''} ${
+                    destino ? 'ring-2 ring-sky-400' : marcada ? 'ring-2 ring-ink ring-offset-1' : ''
                   }`}
-                  title="Arrastra para reordenar"
+                  title="Toca para verla en grande · arrastra para reordenar"
                 >
                   <span className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
                     {i + 1}
@@ -919,7 +1081,7 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
                   <img src={f.url} alt="" className="h-16 w-16 rounded-lg border border-neutral-200 object-cover" />
                   <button
                     type="button"
-                    onClick={() => toggleFotoTintable(f.url)}
+                    onClick={(e) => { e.stopPropagation(); toggleFotoTintable(f.url); }}
                     className={`absolute bottom-1 left-1 rounded-full px-1 text-[10px] ${
                       f.tintable ? 'bg-ink text-white' : 'bg-white/90 text-neutral-500'
                     }`}
@@ -932,7 +1094,7 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
                   {f.tintable && (
                     <button
                       type="button"
-                      onClick={() => setZonaEditando(f.url)}
+                      onClick={(e) => { e.stopPropagation(); setZonaEditando(f.url); }}
                       className={`absolute bottom-1 right-1 rounded-full px-1 text-[10px] ${
                         p.zonasFoto?.[f.url] ? 'bg-emerald-600 text-white' : 'bg-white/90 text-neutral-500'
                       }`}
@@ -942,7 +1104,7 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
                     </button>
                   )}
                   <button
-                    onClick={() => quitarFoto(f.url)}
+                    onClick={(e) => { e.stopPropagation(); quitarFoto(f.url); }}
                     className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] text-white"
                     title="Quitar foto"
                   >
@@ -1508,14 +1670,29 @@ function ProductForm({ catalog, initial, onCancel, onSave, adminKey, api }) {
       </div>
       </Seccion>
 
-      <div className="mt-6 flex gap-2">
+      <div className="mt-6 flex flex-wrap gap-2">
         <button onClick={handleSave} disabled={saving} className="rounded-lg bg-ink px-5 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
           {saving ? 'Guardando...' : 'Guardar producto'}
         </button>
-        <button onClick={onCancel} className="rounded-lg border border-neutral-300 px-5 py-2 text-sm hover:border-ink">
+        {(isNew || initial.oculto) && (
+          <button
+            onClick={handleBorrador}
+            disabled={saving}
+            title="Se guarda oculto: no sale en la tienda hasta que lo muestres. Pueden faltar el precio y las fotos."
+            className="rounded-lg border border-neutral-300 px-5 py-2 text-sm hover:border-ink disabled:opacity-60"
+          >
+            Guardar como borrador
+          </button>
+        )}
+        <button onClick={cancelar} className="rounded-lg border border-neutral-300 px-5 py-2 text-sm hover:border-ink">
           Cancelar
         </button>
       </div>
+      {(isNew || initial.oculto) && (
+        <p className="mt-2 text-xs text-neutral-500">
+          «Guardar como borrador» lo deja oculto en la tienda aunque falten el precio o las fotos. Lo publicas después con «Mostrar en la tienda».
+        </p>
+      )}
 
       {/* Editor de "qué parte cambia de color" (varita, pincel y borrador). */}
       <EditorZonasColor
