@@ -65,6 +65,13 @@ test('colchones de marca no dicen «a tu medida» ni hablan de color; las marcas
   assert.match(conParaiso.frase, /Paraíso/);
 });
 
+test('la frase escrita en el panel manda sobre la automática; vacía, vuelve la automática', () => {
+  const propia = 'Colchones Drimer, Forli y Vida Global, con garantía del fabricante. Entrega en Lima.';
+  assert.equal(textosDeCategoria('Colchones', C, propia).frase, propia);
+  assert.equal(textosDeCategoria('Colchones', C, propia).titulo, 'Colchones');
+  assert.match(textosDeCategoria('Colchones', C, '   ').frase, /Hurtado/);
+});
+
 test('lo hecho a medida sigue diciendo «a tu medida», y solo habla de color si se repinta', () => {
   const cabeceras = [{ id: 'k', tintable: true, specs: {} }];
   assert.equal(textosDeCategoria('Cabeceras', cabeceras).titulo, 'Cabeceras a tu medida');

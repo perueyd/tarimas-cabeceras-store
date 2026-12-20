@@ -113,8 +113,17 @@ function enumerar(lista) {
  * «Marca», como los colchones) no es «a tu medida» ni cambia de color: decirlo
  * sería publicidad engañosa (Ley 29571). Las marcas salen de los productos,
  * así una marca nueva aparece sola en el texto.
+ *
+ * `fraseGuardada`: la que el dueño escribió en Panel → Categorías. Manda
+ * sobre la automática (20/12/2026: quería nombrar solo algunas marcas).
  */
-export function textosDeCategoria(nombre, productos) {
+export function textosDeCategoria(nombre, productos, fraseGuardada = '') {
+  const t = textosAutomaticos(nombre, productos);
+  const propia = String(fraseGuardada || '').trim();
+  return propia ? { ...t, frase: propia } : t;
+}
+
+function textosAutomaticos(nombre, productos) {
   // Basta con que la mayoría lleve marca: un colchón sin la especificación
   // (hoy el «de espuma») no puede devolverle a toda la página el «a tu medida».
   const conMarca = productos.filter((p) => marcaDe(p)).length * 2 > productos.length;

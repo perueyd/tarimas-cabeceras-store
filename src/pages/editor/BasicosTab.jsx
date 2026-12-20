@@ -9,12 +9,16 @@
 
 import { useState } from 'react';
 import { PALETAS } from '../../data/paletas.js';
+import { textosDeCategoria } from '../../lib/filtrosTienda.js';
 import { Field, UploadButton, useReordenar, useReordenarScopes } from './comunes.jsx';
 
 export function CategoriasTab({ catalog, api, flash }) {
   const [nuevo, setNuevo] = useState({ id: '', label: '' });
   const [labels, setLabels] = useState(() => Object.fromEntries(catalog.categories.map((c) => [c.id, c.label])));
   const [descriptions, setDescriptions] = useState(() => Object.fromEntries(catalog.categories.map((c) => [c.id, c.description || ''])));
+  // La frase de arriba de la tienda al elegir la categoría (dueño, 20/12/2026:
+  // quería nombrar solo algunas marcas). Vacía = la que arma la tienda sola.
+  const [frases, setFrases] = useState(() => Object.fromEntries(catalog.categories.map((c) => [c.id, c.fraseTienda || ''])));
   const orden = useReordenarScopes();
 
   function moverCategoria(desde, hasta) {
@@ -42,8 +46,9 @@ export function CategoriasTab({ catalog, api, flash }) {
   async function guardarCambios(cat) {
     const nuevoLabel = (labels[cat.id] ?? cat.label).trim();
     const nuevaDesc = (descriptions[cat.id] ?? cat.description ?? '').trim();
+    const nuevaFrase = (frases[cat.id] ?? cat.fraseTienda ?? '').trim().slice(0, 300);
     if (!nuevoLabel) return;
-    await api('POST', 'category', { ...cat, label: nuevoLabel, description: nuevaDesc });
+    await api('POST', 'category', { ...cat, label: nuevoLabel, description: nuevaDesc, fraseTienda: nuevaFrase });
     flash(`Categoría "${nuevoLabel}" actualizada.`);
   }
 
@@ -54,7 +59,14 @@ export function CategoriasTab({ catalog, api, flash }) {
         {catalog.categories.map((c, i) => {
           const labelActual = labels[c.id] ?? c.label;
           const descActual = descriptions[c.id] ?? (c.description || '');
-          const cambiado = (labelActual.trim() && labelActual !== c.label) || descActual !== (c.description || '');
+          const fraseActual = frases[c.id] ?? (c.fraseTienda || '');
+          const cambiado = (labelActual.trim() && labelActual !== c.label) || descActual !== (c.description || '')
+            || fraseActual !== (c.fraseTienda || '');
+          const fraseAutomatica = textosDeCategoria(
+            c.label,
+            catalog.products.filter((p) => !p.oculto && p.category === c.id),
+            ''
+          ).frase;
           const descPorDefecto = c.active
             ? 'Disponible ahora — elige tamaño y color.'
             : 'Estamos preparando esta línea. Vuelve pronto.';
@@ -99,6 +111,18 @@ export function CategoriasTab({ catalog, api, flash }) {
                   onChange={(e) => setDescriptions((prev) => ({ ...prev, [c.id]: e.target.value }))}
                   placeholder={descPorDefecto}
                   className="w-full rounded-lg border border-neutral-300 px-3 py-1.5 text-sm outline-none focus:border-ink"
+                />
+              </label>
+              <label className="mt-2 block text-xs">
+                <span className="mb-1 block text-neutral-500">
+                  Texto arriba en la tienda (opcional; vacío = el que sale ahora, gris)
+                </span>
+                <textarea
+                  value={fraseActual}
+                  onChange={(e) => setFrases((prev) => ({ ...prev, [c.id]: e.target.value }))}
+                  placeholder={fraseAutomatica}
+                  rows={2}
+                  className="w-full resize-none rounded-lg border border-neutral-300 px-3 py-1.5 text-sm outline-none focus:border-ink"
                 />
               </label>
               {cambiado && (
