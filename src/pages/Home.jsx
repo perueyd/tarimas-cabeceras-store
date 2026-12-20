@@ -92,7 +92,8 @@ export default function Home() {
   // Lo revendido (colchones de marca) no es «a tu medida» ni cambia de color.
   const textos = textosDeCategoria(
     nombreCategoria,
-    products.filter((p) => !p.oculto && (tab === 'todos' || p.category === tab))
+    products.filter((p) => !p.oculto && (tab === 'todos' || p.category === tab)),
+    tab === 'todos' ? '' : categories.find((c) => c.id === tab)?.fraseTienda
   );
   useMeta({
     titulo: `${textos.titulo}${nombreMedida ? ` ${nombreMedida}` : ''}`,
