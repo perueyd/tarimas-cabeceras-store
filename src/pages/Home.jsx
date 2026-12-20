@@ -4,6 +4,7 @@ import ProductCard from '../components/ProductCard.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { useMeta } from '../lib/meta.js';
 import { recordarMedida } from '../lib/medidaElegida.js';
+import { aplicarFiltros, FILTROS, filtrosDisponibles, ordenarPorPrecio, textosDeCategoria } from '../lib/filtrosTienda.js';
 
 export default function Home() {
   const { categories, products, storeConfig, sizes } = useCatalog();
@@ -19,6 +20,10 @@ export default function Home() {
   // medida en vez de un "desde" que corresponde al tamaño más chico.
   const plaza = searchParams.get('plaza') || 'todas';
   const [busqueda, setBusqueda] = useState('');
+  // Marca, firmeza y tipo (src/lib/filtrosTienda.js) y el orden por precio
+  // también van en la dirección: se pueden compartir y «Atrás» los respeta.
+  const elegidos = Object.fromEntries(FILTROS.map((f) => [f.id, searchParams.get(f.id) || '']));
+  const orden = searchParams.get('orden') || '';
 
   // Las pestañas se generan solas desde `categories` (editable desde el panel):
   // al activar una categoría nueva, aparece aquí automáticamente.
@@ -44,18 +49,35 @@ export default function Home() {
   });
 
   const MEDIDAS = sizes.filter((s) => porCategoria.some((p) => p.sizePricing?.[s.id] != null));
-  const visibleProducts = porCategoria.filter(
-    (p) => plaza === 'todas' || p.sizePricing?.[plaza] != null
+  const filtros = tab === 'todos' ? [] : filtrosDisponibles(porCategoria);
+  const hayFiltros = FILTROS.some((f) => elegidos[f.id]);
+  const visibleProducts = ordenarPorPrecio(
+    aplicarFiltros(
+      porCategoria.filter((p) => plaza === 'todas' || p.sizePricing?.[plaza] != null),
+      elegidos
+    ),
+    orden,
+    plaza === 'todas' ? null : plaza
   );
 
   // Se conserva lo que ya estaba elegido: cambiar de categoría no debe borrar
   // la medida, ni al revés.
+  // Cambiar de categoría sí borra marca, firmeza y tipo: una marca de
+  // colchón no tiene sentido mirando cabeceras.
   function irA(cambios) {
     const params = {};
     const cat = 'categoria' in cambios ? cambios.categoria : tab;
     const med = 'plaza' in cambios ? cambios.plaza : plaza;
     if (cat && cat !== 'todos') params.categoria = cat;
     if (med && med !== 'todas') params.plaza = med;
+    if (!('categoria' in cambios) || cambios.categoria === tab) {
+      for (const f of FILTROS) {
+        const v = f.id in cambios ? cambios[f.id] : elegidos[f.id];
+        if (v) params[f.id] = v;
+      }
+    }
+    const ord = 'orden' in cambios ? cambios.orden : orden;
+    if (ord) params.orden = ord;
     setSearchParams(params);
     // La medida del filtro es la que el cliente quiere ver en cada ficha que abra.
     if (med && med !== 'todas') recordarMedida(med);
@@ -67,9 +89,14 @@ export default function Home() {
   // portada genérica.
   const nombreCategoria = tab === 'todos' ? 'Muebles' : categories.find((c) => c.id === tab)?.label || 'Muebles';
   const nombreMedida = plaza === 'todas' ? '' : sizes.find((s) => s.id === plaza)?.label || '';
+  // Lo revendido (colchones de marca) no es «a tu medida» ni cambia de color.
+  const textos = textosDeCategoria(
+    nombreCategoria,
+    products.filter((p) => !p.oculto && (tab === 'todos' || p.category === tab))
+  );
   useMeta({
-    titulo: `${nombreCategoria}${nombreMedida ? ` ${nombreMedida}` : ''} a tu medida`,
-    descripcion: `${nombreCategoria} a medida en Perú${nombreMedida ? ` para cama ${nombreMedida}` : ''}. Elige tamaño y color, y visualiza el cambio al instante. Envíos a todo el Perú.`,
+    titulo: `${textos.titulo}${nombreMedida ? ` ${nombreMedida}` : ''}`,
+    descripcion: textos.frase,
   });
 
   return (
@@ -78,11 +105,9 @@ export default function Home() {
           mueble, así que va más justo ahí y respira en pantallas grandes. */}
       <section className="mb-6 sm:mb-10">
         <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">
-          {(tab === 'todos' ? 'Muebles' : categories.find((c) => c.id === tab)?.label || 'Muebles')} a tu medida
+          {textos.titulo}
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-neutral-500 sm:mt-2 sm:text-base">
-          Elige el tamaño y el color, y visualiza el cambio al instante. Envíos a todo el Perú.
-        </p>
+        <p className="mt-1.5 max-w-2xl text-sm text-neutral-500 sm:mt-2 sm:text-base">{textos.frase}</p>
       </section>
 
       {/* Antes aquí había SEIS bloques apilados — título, párrafo, banner del
@@ -149,6 +174,43 @@ export default function Home() {
         </div>
       )}
 
+      {/* Marca, firmeza y tipo: solo donde hay de dónde elegir (hoy, colchones). */}
+      {filtros.map((f) => (
+        <div key={f.id} className="-mt-3 mb-6 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-neutral-400">{f.label}:</span>
+          {['', ...f.opciones].map((v) => (
+            <button
+              key={v || 'todas'}
+              onClick={() => irA({ [f.id]: v })}
+              className={`rounded-full px-3 py-1 transition ${
+                elegidos[f.id] === v ? 'bg-neutral-100 font-medium text-ink' : 'text-neutral-500 hover:text-ink'
+              }`}
+            >
+              {v || 'Todas'}
+            </button>
+          ))}
+        </div>
+      ))}
+
+      {/* Ordenar por precio, en todas las categorías. */}
+      <div className="-mt-3 mb-6 flex items-center justify-between gap-2 text-sm">
+        <span className="text-neutral-400">
+          {visibleProducts.length} {visibleProducts.length === 1 ? 'producto' : 'productos'}
+        </span>
+        <label className="flex items-center gap-2 text-neutral-500">
+          Ordenar:
+          <select
+            value={orden}
+            onChange={(e) => irA({ orden: e.target.value })}
+            className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-sm text-ink outline-none focus:border-ink"
+          >
+            <option value="">Recomendados</option>
+            <option value="menor">Menor precio</option>
+            <option value="mayor">Mayor precio</option>
+          </select>
+        </label>
+      </div>
+
       {/* Dos por fila también en el celular (revisión de experiencia, 27/11/2026):
           con uno por fila y la foto a todo el ancho, ver los 49 productos era
           bajar decenas de pantallas sin poder comparar. */}
@@ -157,6 +219,19 @@ export default function Home() {
           {visibleProducts.map((p) => (
             <ProductCard key={p.id} product={p} sizeId={plaza === 'todas' ? null : plaza} />
           ))}
+        </div>
+      ) : hayFiltros ? (
+        <div className="rounded-xl border border-neutral-200 bg-white px-6 py-14 text-center">
+          <p className="text-lg font-medium">Nada con esos filtros 🔎</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-neutral-500">
+            Prueba quitando alguno, o escríbenos y te ayudamos a elegir.
+          </p>
+          <button
+            onClick={() => irA(Object.fromEntries(FILTROS.map((f) => [f.id, ''])))}
+            className="mt-6 rounded-lg border border-neutral-300 px-6 py-2.5 text-sm font-medium transition hover:border-ink"
+          >
+            Quitar filtros
+          </button>
         </div>
       ) : plaza !== 'todas' ? (
         <div className="rounded-xl border border-neutral-200 bg-white px-6 py-14 text-center">

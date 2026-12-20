@@ -6,6 +6,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { medidaInicial, medidaRecordada, recordarMedida } from '../lib/medidaElegida.js';
 import ProductImage from '../components/ProductImage.jsx';
 import { fotoChica } from '../lib/fotoChica.js';
+import { siguienteIndice, useDeslizarFotos } from '../lib/deslizarFotos.js';
 import ColorPicker from '../components/ColorPicker.jsx';
 import ProductZoomModal from '../components/ProductZoomModal.jsx';
 import BotonCompartir from '../components/BotonCompartir.jsx';
@@ -289,6 +290,9 @@ export default function ProductDetail() {
   }, [urlPrincipal, product]);
 
   const vistaActiva = vistas[activeIdx] || vistas[0];
+  // Pasar de foto con el dedo o con las flechas (dueño, 20/12/2026).
+  const pasarFoto = (paso) => setActiveIdx((i) => siguienteIndice(i, paso, vistas.length));
+  const deslizarFoto = useDeslizarFotos(pasarFoto);
   // Las especificaciones, con las líneas que dependen de lo que el cliente
   // acaba de elegir ya sustituidas.
   //
@@ -466,6 +470,7 @@ export default function ProductDetail() {
           >
           {/* El botón "Ver en grande" existe siempre, tiña la foto o no —
               solo cambia lo que hay ADENTRO (repintable o tal cual). */}
+          <div className="group/foto relative" {...(vistas.length > 1 ? deslizarFoto : {})}>
           <button
             type="button"
             onClick={() => setZoom(true)}
@@ -509,6 +514,27 @@ export default function ProductDetail() {
               🔍 Ver en grande
             </span>
           </button>
+          {vistas.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => pasarFoto(-1)}
+                aria-label="Foto anterior"
+                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-neutral-700 shadow transition hover:bg-white sm:opacity-0 sm:group-hover/foto:opacity-100"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => pasarFoto(1)}
+                aria-label="Foto siguiente"
+                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-neutral-700 shadow transition hover:bg-white sm:opacity-0 sm:group-hover/foto:opacity-100"
+              >
+                ›
+              </button>
+            </>
+          )}
+          </div>
           </div>
 
           {/* No hay foto de cada modelo en cada medida (son 34 modelos por 4
@@ -907,6 +933,8 @@ export default function ProductDetail() {
         open={zoom}
         onClose={() => setZoom(false)}
         img={{ src: vistaActiva.url, tintable: vistaActiva.tintable }}
+        onPasar={vistas.length > 1 ? pasarFoto : undefined}
+        posicion={vistas.length > 1 ? `${activeIdx + 1} / ${vistas.length}` : ''}
         selectedColor={selectedColor}
         selectedColor2={selectedColor2}
         availableColors={availableColors}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useDeslizarFotos } from '../lib/deslizarFotos.js';
 import ProductImage from './ProductImage.jsx';
 import ColorPicker from './ColorPicker.jsx';
 
@@ -26,12 +27,19 @@ export default function ProductZoomModal({
   aviso,
   productName,
   mostrarColor = true,
+  // Pasar a la foto anterior/siguiente sin cerrar (deslizando, con las
+  // flechas o con las teclas ← →). Sin él, la ventana muestra una sola foto.
+  onPasar,
+  posicion = '',
 }) {
+  const deslizar = useDeslizarFotos((paso) => onPasar?.(paso));
   // Cerrar con la tecla Escape y bloquear el scroll del fondo mientras está abierto.
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
+      if (onPasar && e.key === 'ArrowLeft') onPasar(-1);
+      if (onPasar && e.key === 'ArrowRight') onPasar(1);
     };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -40,7 +48,7 @@ export default function ProductZoomModal({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open, onClose, onPasar]);
 
   if (!open) return null;
 
@@ -73,9 +81,31 @@ export default function ProductZoomModal({
           ✕
         </button>
 
+        {onPasar && (
+          <>
+            <button
+              type="button"
+              onClick={() => onPasar(-1)}
+              aria-label="Foto anterior"
+              className="fixed left-2 top-1/2 z-[60] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl text-neutral-700 shadow hover:bg-white sm:left-4"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              onClick={() => onPasar(1)}
+              aria-label="Foto siguiente"
+              className="fixed right-2 top-1/2 z-[60] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl text-neutral-700 shadow hover:bg-white sm:right-4"
+            >
+              ›
+            </button>
+          </>
+        )}
+        {posicion && <p className="absolute left-4 top-4 z-10 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">{posicion}</p>}
+
         {soloFoto ? (
-          <div>
-            <p className="mb-3 pr-10 text-lg font-semibold tracking-tight">{productName}</p>
+          <div {...(onPasar ? deslizar : {})}>
+            <p className={`mb-3 pr-10 text-lg font-semibold tracking-tight ${posicion ? 'pl-14' : ''}`}>{productName}</p>
             <img
               src={img.src}
               alt={productName}
@@ -87,7 +117,7 @@ export default function ProductZoomModal({
           {/* Imagen grande del modelo. En el celular se queda pegada arriba
               mientras se baja a los colores: antes se iba fuera de la
               pantalla y el cliente no veía el cambio (dueño, 27/11/2026). */}
-          <div className="sticky -top-4 z-[5] -mx-4 bg-white px-4 pb-2 pt-1 md:static md:mx-0 md:p-0">
+          <div className="sticky -top-4 z-[5] -mx-4 bg-white px-4 pb-2 pt-1 md:static md:mx-0 md:p-0" {...(onPasar ? deslizar : {})}>
           <ProductImage
             baseImage={img.src}
             colorHex={selectedColor?.hex}
