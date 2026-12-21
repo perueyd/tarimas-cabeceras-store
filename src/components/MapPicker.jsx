@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { conRecarga } from '../lib/cargarPieza.js';
+
+const cargarLeaflet = conRecarga(() => import('../lib/leaflet.js'));
 
 // Mapa para marcar el punto exacto de entrega (solo Lima).
-// Usa Leaflet + OpenStreetMap (gratuito, sin llave de API), cargado desde index.html.
+// Usa Leaflet + OpenStreetMap (gratuito, sin llave de API), servido desde la propia tienda.
 // El cliente puede: tocar el mapa, arrastrar el pin, o usar su ubicación actual (GPS).
 const LIMA_CENTER = [-12.0464, -77.0428];
 
@@ -13,10 +16,10 @@ export default function MapPicker({ onChange, onGeoDistrict }) {
   const onGeoDistrictRef = useRef(onGeoDistrict);
   const [coords, setCoords] = useState(null);
   const [geoStatus, setGeoStatus] = useState('');
-  // El script de Leaflet (cargado en index.html) puede tardar en llegar, sobre
-  // todo en conexiones lentas o celulares. Se espera activamente en vez de
-  // revisar window.L una sola vez, para no dejar el mapa roto para siempre.
-  const [leafletReady, setLeafletReady] = useState(() => Boolean(window.L));
+  // Leaflet se descarga solo cuando aparece el mapa (src/lib/leaflet.js). Si
+  // no llega (sin señal), el pago sigue: el punto en el mapa es opcional.
+  const [L, setL] = useState(null);
+  const [sinMapa, setSinMapa] = useState(false);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -27,26 +30,18 @@ export default function MapPicker({ onChange, onGeoDistrict }) {
   }, [onGeoDistrict]);
 
   useEffect(() => {
-    if (window.L) {
-      setLeafletReady(true);
-      return;
-    }
-    const interval = setInterval(() => {
-      if (window.L) {
-        setLeafletReady(true);
-        clearInterval(interval);
-      }
-    }, 150);
-    const timeout = setTimeout(() => clearInterval(interval), 8000); // deja de intentar tras 8s
+    let vivo = true;
+    cargarLeaflet().then(
+      (m) => vivo && setL(() => m.default),
+      () => vivo && setSinMapa(true)
+    );
     return () => {
-      clearInterval(interval);
-      clearTimeout(timeout);
+      vivo = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!leafletReady || !mapEl.current || mapRef.current) return;
-    const L = window.L;
+    if (!L || !mapEl.current || mapRef.current) return;
     const map = L.map(mapEl.current).setView(LIMA_CENTER, 11);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
@@ -59,10 +54,9 @@ export default function MapPicker({ onChange, onGeoDistrict }) {
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, [leafletReady]);
+  }, [L]);
 
   function setPoint(lat, lng) {
-    const L = window.L;
     const map = mapRef.current;
     if (!L || !map) return;
     const point = { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
@@ -138,7 +132,15 @@ export default function MapPicker({ onChange, onGeoDistrict }) {
     });
   }
 
-  if (!leafletReady) {
+  if (sinMapa) {
+    return (
+      <p className="rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-500">
+        No se pudo cargar el mapa. Escribe bien tu dirección y referencia: con eso basta.
+      </p>
+    );
+  }
+
+  if (!L) {
     return (
       <p className="rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-500">
         Cargando mapa...
